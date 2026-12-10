@@ -1,7 +1,7 @@
-#pragma once
+ï»¿#pragma once
 
 namespace sk
 {
-	// ƒ‰ƒCƒuƒ‰ƒŠ‚Ìƒo[ƒWƒ‡ƒ“iƒŠƒ“ƒNŠm”F—pj
+	// ãƒ©ã‚¤ãƒ–ãƒ©ãƒªã®ãƒãƒ¼ã‚¸ãƒ§ãƒ³ï¼ˆãƒªãƒ³ã‚¯ç¢ºèªç”¨ï¼‰
 	const char* GetVersion(void);
 }

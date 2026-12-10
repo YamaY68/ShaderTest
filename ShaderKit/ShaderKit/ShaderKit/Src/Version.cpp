@@ -1,4 +1,4 @@
-#include <ShaderKit/ShaderKit.h>
+﻿#include <ShaderKit/ShaderKit.h>
 
 namespace sk
 {
