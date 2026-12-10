@@ -1,0 +1,39 @@
+#pragma once
+#include <vector>
+#include <ShaderKit/Types.h>
+
+namespace sk
+{
+	class Material;
+
+	// 登録された描画1回分
+	struct DrawItem
+	{
+		int model;                 // モデルハンドル
+		int frame;                 // フレーム番号（-1 ならモデル全体）
+		const Material* material;  // 使うマテリアル
+		float distSq;              // カメラからの距離の2乗（半透明の並べ替え用）
+	};
+
+	// Submit されたものを溜めて、決まった順番で描く
+	class RenderQueue
+	{
+	public:
+
+		// 登録（マテリアルの描画パスを見て振り分ける）
+		void Add(int model, int frame, const Material& material);
+
+		// 不透明 → 半透明（遠い順）の順に描く
+		void Execute(const Float3& cameraPos);
+
+		// 登録を全部消す
+		void Clear(void);
+
+	private:
+
+		void Draw(const DrawItem& item) const;
+
+		std::vector<DrawItem> opaque_;
+		std::vector<DrawItem> transparent_;
+	};
+}

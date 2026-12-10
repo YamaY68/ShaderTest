@@ -133,15 +133,21 @@
   <ItemGroup>
     <ClCompile Include="Src\ConstantBuffer.cpp" />
     <ClCompile Include="Src\Material.cpp" />
+    <ClCompile Include="Src\Renderer.cpp" />
+    <ClCompile Include="Src\RenderQueue.cpp" />
     <ClCompile Include="Src\ShaderCache.cpp" />
     <ClCompile Include="Src\Version.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\ShaderKit\ConstantBuffer.h" />
+    <ClInclude Include="include\ShaderKit\LightSettings.h" />
     <ClInclude Include="include\ShaderKit\Material.h" />
+    <ClInclude Include="include\ShaderKit\Renderer.h" />
     <ClInclude Include="include\ShaderKit\ShaderCache.h" />
     <ClInclude Include="include\ShaderKit\ShaderKit.h" />
+    <ClInclude Include="include\ShaderKit\Types.h" />
     <ClInclude Include="shaders\SlotConfig.h" />
+    <ClInclude Include="Src\RenderQueue.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="shaders\Frame.hlsli" />
