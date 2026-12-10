@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "ShaderCache.h"
+#include "ConstantBuffer.h"
 
 namespace sk
 {

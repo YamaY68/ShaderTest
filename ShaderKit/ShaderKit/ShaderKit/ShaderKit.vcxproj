@@ -131,10 +131,12 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Src\ConstantBuffer.cpp" />
     <ClCompile Include="Src\ShaderCache.cpp" />
     <ClCompile Include="Src\Version.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="include\ShaderKit\ConstantBuffer.h" />
     <ClInclude Include="include\ShaderKit\ShaderCache.h" />
     <ClInclude Include="include\ShaderKit\ShaderKit.h" />
     <ClInclude Include="shaders\SlotConfig.h" />
