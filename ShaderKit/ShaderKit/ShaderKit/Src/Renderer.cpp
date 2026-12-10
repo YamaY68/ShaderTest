@@ -18,10 +18,22 @@ namespace sk
 			Float4 ambient;      // rgb：環境光の色
 		};
 		static_assert(sizeof(FrameData) % 16 == 0, "FrameData は16バイトの倍数にしてください");
+
+		// 描き先を切り替える（SetDrawScreen でリセットされるカメラを保つ）
+		void SetDrawScreenKeepCamera(int screen)
+		{
+			MATRIX view = GetCameraViewMatrix();
+			MATRIX proj = GetCameraProjectionMatrix();
+
+			SetDrawScreen(screen);
+
+			SetCameraViewMatrix(view);
+			SetupCamera_ProjectionMatrix(proj);
+		}
 	}
 
 	Renderer::Renderer(void)
-		: initialized_(false), cameraPos_{ 0.0f, 0.0f, 0.0f }
+		: initialized_(false), cameraPos_{ 0.0f, 0.0f, 0.0f }, sceneScreen_(-1)
 	{
 	}
 
@@ -42,6 +54,14 @@ namespace sk
 		frameCB_ = std::make_unique<ConstantBufferBase>(sizeof(FrameData));
 		queue_ = std::make_unique<RenderQueue>();
 
+		// シーンを描くスクリーン
+		sceneScreen_ = MakeScreen(desc_.screenWidth, desc_.screenHeight, FALSE);
+		if (sceneScreen_ == -1)
+		{
+			printfDx("[ShaderKit] シーン用スクリーンの作成に失敗\n");
+			return false;
+		}
+
 		initialized_ = true;
 		return true;
 	}
@@ -51,6 +71,12 @@ namespace sk
 		if (!initialized_)
 		{
 			return;
+		}
+
+		if (sceneScreen_ != -1)
+		{
+			DeleteGraph(sceneScreen_);
+			sceneScreen_ = -1;
 		}
 
 		// 登録を消してから、Material → 定数バッファ → シェーダーの順に解放
@@ -76,6 +102,11 @@ namespace sk
 
 	void Renderer::BeginFrame(const Float3& cameraPos)
 	{
+		// 描き先をシーン用スクリーンにして消す
+		SetDrawScreenKeepCamera(sceneScreen_);
+		ClearDrawScreen();
+
+		// カメラとライトを GPU に送る
 		cameraPos_ = cameraPos;
 
 		FrameData data;
@@ -101,7 +132,12 @@ namespace sk
 
 	void Renderer::EndFrame(void)
 	{
+		// 登録されたものをシーン用スクリーンに描く
 		queue_->Execute(cameraPos_);
 		queue_->Clear();
+
+		// 画面に写す（4-2 でここにポストエフェクトを挟む）
+		SetDrawScreenKeepCamera(DX_SCREEN_BACK);
+		DrawGraph(0, 0, sceneScreen_, FALSE);
 	}
 }

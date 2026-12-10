@@ -45,7 +45,8 @@ namespace sk
 		// ライトの設定（書き換えると次の BeginFrame から反映）
 		LightSettings& Light(void);
 
-		// フレームの始まり：カメラとライトを GPU に送る
+		// フレームの始まり：描き先をシーン用スクリーンにして、カメラとライトを GPU に送る
+		// ※カメラの設定は BeginFrame より前にしておくこと
 		void BeginFrame(const Float3& cameraPos);
 
 		// 描画の登録（モデル全体）
@@ -54,7 +55,7 @@ namespace sk
 		// 描画の登録（モデルの一部のフレームだけ）
 		void Submit(int modelHandle, int frameIndex, const Material& material);
 
-		// フレームの終わり：登録されたものを順番に描く
+		// フレームの終わり：登録されたものを描いて、画面に写す
 		void EndFrame(void);
 
 	private:
@@ -68,5 +69,7 @@ namespace sk
 		std::unique_ptr<ConstantBufferBase> frameCB_;
 		std::unique_ptr<RenderQueue> queue_;
 		std::vector<std::unique_ptr<Material>> materials_;
+
+		int sceneScreen_;   // シーンを描くスクリーン
 	};
 }
