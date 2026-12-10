@@ -27,8 +27,6 @@ namespace sk
 
 		int GetHandle(void) const;
 
-	protected:
-
 		// data ‚Ì’†g‚ğ GPU ‚É‘—‚é
 		void UploadRaw(const void* data, std::size_t size);
 

@@ -34,57 +34,59 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	SetUseZBuffer3D(TRUE);
 	SetWriteZBuffer3D(TRUE);
 
-	// モデル読み込み
-	int moon = MV1LoadModel("Data/Model/Moon/Moon.mv1");
+	// モデル読み込み（2つ並べる）
+	int moonA = MV1LoadModel("Data/Model/Moon/Moon.mv1");
+	int moonB = MV1DuplicateModel(moonA);
+	MV1SetPosition(moonA, VGet(-150.0f, 0.0f, 0.0f));
+	MV1SetPosition(moonB, VGet(150.0f, 0.0f, 0.0f));
 
-	// シェーダー読み込み
+	// シェーダー
 	auto shaders = std::make_unique<sk::ShaderCache>("Data/Shader/");
-	int vs = shaders->LoadVS("StdModelVS.cso");
-	int ps = shaders->LoadPS("LitPS.cso");
 
-	// 定数バッファ
+	// マテリアル（同じシェーダーで色だけ違う）
+	auto whiteMat = std::make_unique<sk::Material>(*shaders, "StdModelVS.cso", "LitPS.cso");
+	auto redMat = std::make_unique<sk::Material>(*shaders, "StdModelVS.cso", "LitPS.cso");
+	whiteMat->SetPSParams(LitParams{ { 1.0f, 1.0f, 1.0f, 1.0f } });
+	redMat->SetPSParams(LitParams{ { 1.0f, 0.5f, 0.5f, 1.0f } });
+
+	// フレーム共通の定数（ステップ3で Renderer に移す）
 	auto frameCB = std::make_unique<sk::ConstantBuffer<FrameData>>();
-	auto litCB = std::make_unique<sk::ConstantBuffer<LitParams>>();
 
-	// カメラ（原点を少し離れた所から見る）
+	// カメラ
 	VECTOR cameraPos = VGet(0.0f, 0.0f, -500.0f);
 	SetCameraNearFar(1.0f, 10000.0f);
 	SetCameraPositionAndTarget_UpVecY(cameraPos, VGet(0.0f, 0.0f, 0.0f));
 
-	// ライトとマテリアルの値
 	frameCB->Data().cameraPos = { cameraPos.x, cameraPos.y, cameraPos.z, 1.0f };
-	frameCB->Data().lightDir = { 1.0f, 0.0f, 0.0f, 0.0f };   // 左から右へ進む光	frameCB->Data().lightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+	frameCB->Data().lightDir = { 1.0f, 0.0f, 0.0f, 0.0f };   // 左から右へ進む光
+	frameCB->Data().lightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 	frameCB->Data().ambient = { 0.2f, 0.2f, 0.2f, 1.0f };
-	litCB->Data().diffColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 	while (ProcessMessage() == 0 && CheckHitKey(KEY_INPUT_ESCAPE) == 0)
 	{
 		ClearDrawScreen();
 
-		// 自作シェーダーで描く
-		MV1SetUseOrigShader(TRUE);
-		SetUseVertexShader(vs);
-		SetUsePixelShader(ps);
-		frameCB->UploadAndBind(sk::ShaderStage::Pixel, 4);   // SK_CB_FRAME
-		litCB->UploadAndBind(sk::ShaderStage::Pixel, 7);     // SK_CB_MATERIAL
+		frameCB->UploadAndBind(sk::ShaderStage::Pixel, 4);
 
-		MV1DrawModel(moon);
+		whiteMat->Apply();
+		MV1DrawModel(moonA);
+		whiteMat->Unapply();
 
-		// 後始末（次に描くものに影響しないように戻す）
-		SetUseVertexShader(-1);
-		SetUsePixelShader(-1);
-		MV1SetUseOrigShader(FALSE);
+		redMat->Apply();
+		MV1DrawModel(moonB);
+		redMat->Unapply();
 
-		// ライブラリの関数を呼べているかの確認
 		DrawFormatString(10, 10, GetColor(255, 255, 255), "%s", sk::GetVersion());
 
 		ScreenFlip();
 	}
 
-	MV1DeleteModel(moon);
+	MV1DeleteModel(moonB);
+	MV1DeleteModel(moonA);
 
 	// DxLib を終了する前に ShaderKit のものを解放する
-	litCB.reset();
+	redMat.reset();
+	whiteMat.reset();
 	frameCB.reset();
 	shaders.reset();
 

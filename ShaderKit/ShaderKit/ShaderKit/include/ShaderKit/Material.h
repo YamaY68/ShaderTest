@@ -1,0 +1,81 @@
+#pragma once
+#include <string>
+#include <vector>
+#include <map>
+#include <memory>
+#include "ConstantBuffer.h"
+
+namespace sk
+{
+	class ShaderCache;
+
+	// どの段階で描くか
+	enum class RenderPass
+	{
+		Opaque,        // 不透明（先に描く）
+		Transparent,   // 半透明（後から、奥から順に描く）
+	};
+
+	// シェーダー＋パラメータ＋テクスチャ＋描き方
+	class Material
+	{
+	public:
+
+		Material(ShaderCache& shaders,
+			const std::string& vsFile, const std::string& psFile,
+			RenderPass pass = RenderPass::Opaque);
+		~Material(void);
+
+		// 定数バッファを持っているのでコピー禁止
+		Material(const Material&) = delete;
+		Material& operator=(const Material&) = delete;
+
+		// ピクセルシェーダー用パラメータ（HLSL の cbMaterial と同じ並びの構造体）
+		template <typename T>
+		void SetPSParams(const T& params)
+		{
+			static_assert(sizeof(T) % 16 == 0,
+				"パラメータの構造体は16バイトの倍数にしてください");
+			SetParamsRaw(psParams_, psCB_, &params, sizeof(T));
+		}
+
+		// 頂点シェーダー用パラメータ
+		template <typename T>
+		void SetVSParams(const T& params)
+		{
+			static_assert(sizeof(T) % 16 == 0,
+				"パラメータの構造体は16バイトの倍数にしてください");
+			SetParamsRaw(vsParams_, vsCB_, &params, sizeof(T));
+		}
+
+		// 追加のテクスチャ（slot：register(tN) の N）
+		void SetTexture(int slot, int graphHandle);
+
+		// ブレンドモード（DX_BLENDMODE_ADD など。-1 なら変更しない）
+		void SetBlendMode(int blendMode);
+
+		RenderPass GetPass(void) const;
+
+		// 描く前の設定と、描いた後の後始末
+		void Apply(void) const;
+		void Unapply(void) const;
+
+	private:
+
+		void SetParamsRaw(std::vector<unsigned char>& bytes,
+			std::unique_ptr<ConstantBufferBase>& cb,
+			const void* data, std::size_t size);
+
+		int vs_;
+		int ps_;
+		RenderPass pass_;
+		int blendMode_;
+
+		std::vector<unsigned char> vsParams_;
+		std::vector<unsigned char> psParams_;
+		std::unique_ptr<ConstantBufferBase> vsCB_;
+		std::unique_ptr<ConstantBufferBase> psCB_;
+
+		std::map<int, int> textures_;   // スロット → 画像ハンドル
+	};
+}

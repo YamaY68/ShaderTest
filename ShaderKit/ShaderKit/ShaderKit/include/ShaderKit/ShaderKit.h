@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "ShaderCache.h"
 #include "ConstantBuffer.h"
+#include "Material.h"
 
 namespace sk
 {
