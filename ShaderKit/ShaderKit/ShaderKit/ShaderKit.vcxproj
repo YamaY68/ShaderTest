@@ -22,7 +22,7 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
-    <ProjectGuid>{49cf85ea-9786-4db4-b8a2-48cfa96a4e9f}</ProjectGuid>
+    <ProjectGuid>{bb6b38bb-26a0-441a-8210-241608bd6a81}</ProjectGuid>
     <RootNamespace>ShaderKit</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
