@@ -10,6 +10,7 @@ namespace sk
 {
 	class ShaderCache;
 	class ConstantBufferBase;
+	class RenderQueue;
 
 	// 初期化の設定
 	struct RendererDesc
@@ -47,14 +48,25 @@ namespace sk
 		// フレームの始まり：カメラとライトを GPU に送る
 		void BeginFrame(const Float3& cameraPos);
 
+		// 描画の登録（モデル全体）
+		void Submit(int modelHandle, const Material& material);
+
+		// 描画の登録（モデルの一部のフレームだけ）
+		void Submit(int modelHandle, int frameIndex, const Material& material);
+
+		// フレームの終わり：登録されたものを順番に描く
+		void EndFrame(void);
+
 	private:
 
 		bool initialized_;
 		RendererDesc desc_;
 		LightSettings light_;
+		Float3 cameraPos_;
 
 		std::unique_ptr<ShaderCache> shaders_;
 		std::unique_ptr<ConstantBufferBase> frameCB_;
+		std::unique_ptr<RenderQueue> queue_;
 		std::vector<std::unique_ptr<Material>> materials_;
 	};
 }

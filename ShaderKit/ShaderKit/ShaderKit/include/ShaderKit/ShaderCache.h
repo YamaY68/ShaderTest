@@ -1,72 +1,36 @@
 #pragma once
 #include <string>
-#include <vector>
-#include <memory>
-#include "Types.h"
-#include "LightSettings.h"
-#include "Material.h"
+#include <unordered_map>
 
 namespace sk
 {
-	class ShaderCache;
-	class ConstantBufferBase;
-	class RenderQueue;
-
-	// 初期化の設定
-	struct RendererDesc
-	{
-		int screenWidth = 1280;
-		int screenHeight = 720;
-		std::string shaderDir = "Data/Shader/";
-	};
-
-	// 描画全体の窓口
-	class Renderer
+	// シェーダーの読み込みとキャッシュ
+	class ShaderCache
 	{
 	public:
 
-		Renderer(void);
-		~Renderer(void);
+		// baseDir：.cso が置いてあるフォルダ（例 "Data/Shader/"）
+		explicit ShaderCache(const std::string& baseDir);
+		~ShaderCache(void);
 
-		// 中で色々なものを持っているのでコピー禁止
-		Renderer(const Renderer&) = delete;
-		Renderer& operator=(const Renderer&) = delete;
+		// ハンドルを持っているのでコピー禁止（コピーすると二重に解放してしまう）
+		ShaderCache(const ShaderCache&) = delete;
+		ShaderCache& operator=(const ShaderCache&) = delete;
 
-		// DxLib_Init の後に呼ぶ
-		bool Init(const RendererDesc& desc);
+		// 読み込み（読み込み済みならキャッシュから返す）。失敗したら -1
+		int LoadVS(const std::string& fileName);
+		int LoadPS(const std::string& fileName);
 
-		// DxLib_End の前に呼ぶ（持っているものを全部解放する）
-		void Shutdown(void);
-
-		// マテリアルを作る（Renderer が持ち続ける）
-		Material& CreateMaterial(const std::string& vsFile, const std::string& psFile,
-			RenderPass pass = RenderPass::Opaque);
-
-		// ライトの設定（書き換えると次の BeginFrame から反映）
-		LightSettings& Light(void);
-
-		// フレームの始まり：カメラとライトを GPU に送る
-		void BeginFrame(const Float3& cameraPos);
-
-		// 描画の登録（モデル全体）
-		void Submit(int modelHandle, const Material& material);
-
-		// 描画の登録（モデルの一部のフレームだけ）
-		void Submit(int modelHandle, int frameIndex, const Material& material);
-
-		// フレームの終わり：登録されたものを順番に描く
-		void EndFrame(void);
+		// 読み込んだシェーダーを全部解放
+		void Clear(void);
 
 	private:
 
-		bool initialized_;
-		RendererDesc desc_;
-		LightSettings light_;
-		Float3 cameraPos_;
+		int Load(std::unordered_map<std::string, int>& cache,
+			const std::string& fileName, bool isVS);
 
-		std::unique_ptr<ShaderCache> shaders_;
-		std::unique_ptr<ConstantBufferBase> frameCB_;
-		std::unique_ptr<RenderQueue> queue_;
-		std::vector<std::unique_ptr<Material>> materials_;
+		std::string baseDir_;
+		std::unordered_map<std::string, int> vsCache_;
+		std::unordered_map<std::string, int> psCache_;
 	};
 }
