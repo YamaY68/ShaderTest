@@ -47,7 +47,8 @@ namespace sk
 		sceneScreen_ = MakeScreen(desc_.screenWidth, desc_.screenHeight, FALSE);
 		if (sceneScreen_ == -1)
 		{
-			printfDx("[ShaderKit] シーン用スクリーンの作成に失敗\n");
+			printfDx("[ShaderKit] シーン用スクリーンの作成に失敗?n");
+			Shutdown();   // ここまでに作ったものを消す
 			return false;
 		}
 
@@ -55,6 +56,7 @@ namespace sk
 		copyPS_ = shaders_->LoadPS("CopyPS.cso");
 		if (copyPS_ == -1)
 		{
+			Shutdown();
 			return false;
 		}
 
@@ -62,19 +64,16 @@ namespace sk
 		postEffects_ = std::make_unique<PostEffectChain>(*shaders_);
 		if (!postEffects_->Init(desc_.screenWidth, desc_.screenHeight))
 		{
+			Shutdown();
 			return false;
 		}
 
 		initialized_ = true;
 		return true;
 	}
-
 	void Renderer::Shutdown(void)
 	{
-		if (!initialized_)
-		{
-			return;
-		}
+		// 作ったものだけ消す（何回呼んでも安全。Init の途中で失敗したときにも呼ぶ）
 
 		if (sceneScreen_ != -1)
 		{
@@ -89,6 +88,7 @@ namespace sk
 		frameCB_.reset();
 		shaders_.reset();
 		copyPS_ = -1;   // 本体は shaders_ と一緒に解放済み
+
 		initialized_ = false;
 	}
 

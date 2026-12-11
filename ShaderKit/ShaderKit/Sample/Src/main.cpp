@@ -40,13 +40,20 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	desc.screenWidth = 1280;
 	desc.screenHeight = 720;
 	desc.shaderDir = "Data/Shader/";
-	renderer.Init(desc);
+	if (!renderer.Init(desc))
+	{
+		// printfDx のエラーは ScreenFlip で画面に出るので、見えるようにしてから終わる
+		ScreenFlip();
+		WaitKey();
+		DxLib_End();
+		return -1;
+	}
 
 	// ライト
 	renderer.Light().direction = { 1.0f, 0.0f, 0.0f };   // 左から右へ進む光
 
 	// ポストエフェクト（登録順にかかる：モノクロ → ビネット）
-	sk::PostEffect& monotone = renderer.PostEffects().Add("Monotone.cso");
+	sk::PostEffect& monotone = renderer.PostEffects().Add("Mootone.cso");
 	sk::PostEffect& vignette = renderer.PostEffects().Add("Vignette.cso");
 	vignette.SetParams(VignetteParams{ 0.8f, 0.4f, 0.6f, 0.0f });
 
