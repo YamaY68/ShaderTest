@@ -11,6 +11,7 @@ namespace sk
 	class ShaderCache;
 	class ConstantBufferBase;
 	class RenderQueue;
+	class PostEffectChain;
 
 	// 初期化の設定
 	struct RendererDesc
@@ -45,6 +46,9 @@ namespace sk
 		// ライトの設定（書き換えると次の BeginFrame から反映）
 		LightSettings& Light(void);
 
+		// ポストエフェクトの登録先（登録順にかかる）
+		PostEffectChain& PostEffects(void);
+
 		// フレームの始まり：描き先をシーン用スクリーンにして、カメラとライトを GPU に送る
 		// ※カメラの設定は BeginFrame より前にしておくこと
 		void BeginFrame(const Float3& cameraPos);
@@ -68,6 +72,7 @@ namespace sk
 		std::unique_ptr<ShaderCache> shaders_;
 		std::unique_ptr<ConstantBufferBase> frameCB_;
 		std::unique_ptr<RenderQueue> queue_;
+		std::unique_ptr<PostEffectChain> postEffects_;
 		std::vector<std::unique_ptr<Material>> materials_;
 
 		int sceneScreen_;   // シーンを描くスクリーン

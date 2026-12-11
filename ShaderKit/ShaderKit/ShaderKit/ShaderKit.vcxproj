@@ -131,6 +131,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Src\PostEffect.cpp" />
+    <ClCompile Include="Src\PostEffectChain.cpp" />
     <ClCompile Include="Src\ScreenUtil.cpp" />
     <ClCompile Include="Src\ConstantBuffer.cpp" />
     <ClCompile Include="Src\Material.cpp" />
@@ -143,6 +145,8 @@
     <ClInclude Include="include\ShaderKit\ConstantBuffer.h" />
     <ClInclude Include="include\ShaderKit\LightSettings.h" />
     <ClInclude Include="include\ShaderKit\Material.h" />
+    <ClInclude Include="include\ShaderKit\PostEffect.h" />
+    <ClInclude Include="include\ShaderKit\PostEffectChain.h" />
     <ClInclude Include="include\ShaderKit\Renderer.h" />
     <ClInclude Include="include\ShaderKit\ShaderCache.h" />
     <ClInclude Include="include\ShaderKit\ShaderKit.h" />

@@ -2,6 +2,7 @@
 #include <ShaderKit/Renderer.h>
 #include <ShaderKit/ShaderCache.h>
 #include <ShaderKit/ConstantBuffer.h>
+#include <ShaderKit/PostEffectChain.h>
 #include "RenderQueue.h"
 #include "ScreenUtil.h"
 #include "../shaders/SlotConfig.h"
@@ -57,6 +58,13 @@ namespace sk
 			return false;
 		}
 
+		// ポストエフェクト
+		postEffects_ = std::make_unique<PostEffectChain>(*shaders_);
+		if (!postEffects_->Init(desc_.screenWidth, desc_.screenHeight))
+		{
+			return false;
+		}
+
 		initialized_ = true;
 		return true;
 	}
@@ -75,6 +83,7 @@ namespace sk
 		}
 
 		// 登録を消してから、Material → 定数バッファ → シェーダーの順に解放
+		postEffects_.reset();   // スクリーンとシェーダーを使っているので先に消す
 		queue_.reset();
 		materials_.clear();
 		frameCB_.reset();
@@ -93,6 +102,11 @@ namespace sk
 	LightSettings& Renderer::Light(void)
 	{
 		return light_;
+	}
+
+	PostEffectChain& Renderer::PostEffects(void)
+	{
+		return *postEffects_;
 	}
 
 	void Renderer::BeginFrame(const Float3& cameraPos)
@@ -131,8 +145,11 @@ namespace sk
 		queue_->Execute(cameraPos_);
 		queue_->Clear();
 
+		// ポストエフェクトをかける（なければ sceneScreen_ のまま）
+		int result = postEffects_->Execute(sceneScreen_);
+
 		// 画面に写す
 		SetDrawScreenKeepCamera(DX_SCREEN_BACK);
-		DrawFullscreenQuad(copyPS_, sceneScreen_, desc_.screenWidth, desc_.screenHeight);
+		DrawFullscreenQuad(copyPS_, result, desc_.screenWidth, desc_.screenHeight);
 	}
 }

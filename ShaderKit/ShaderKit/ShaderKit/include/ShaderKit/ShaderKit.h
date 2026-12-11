@@ -5,6 +5,8 @@
 #include "ConstantBuffer.h"
 #include "Material.h"
 #include "Renderer.h"
+#include "PostEffect.h"
+#include "PostEffectChain.h"
 
 namespace sk
 {

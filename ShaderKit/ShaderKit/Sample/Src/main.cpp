@@ -35,6 +35,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// ライト
 	renderer.Light().direction = { 1.0f, 0.0f, 0.0f };   // 左から右へ進む光
 
+	// ポストエフェクト（4-2c の確認用：何もしないエフェクトを2つ）
+	sk::PostEffect& testA = renderer.PostEffects().Add("CopyPS.cso");
+	sk::PostEffect& testB = renderer.PostEffects().Add("CopyPS.cso");
+
 	// モデル読み込み（3つ）
 	int moonA = MV1LoadModel("Data/Model/Moon/Moon.mv1");
 	int moonB = MV1DuplicateModel(moonA);
@@ -62,7 +66,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	while (ProcessMessage() == 0 && CheckHitKey(KEY_INPUT_ESCAPE) == 0)
 	{
 		ClearDrawScreen();
-
+		// 確認用：スペースを押している間は testB をオフ
+		testB.SetEnabled(CheckHitKey(KEY_INPUT_SPACE) == 0);
 		renderer.BeginFrame({ cameraPos.x, cameraPos.y, cameraPos.z });
 
 		// わざと半透明を先に登録（それでも最後に描かれるはず）
