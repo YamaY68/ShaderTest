@@ -1,4 +1,6 @@
+#ifdef __cplusplus
 #pragma once
+#endif
 #ifndef SK_SLOT_CONFIG_H
 #define SK_SLOT_CONFIG_H
 

@@ -86,7 +86,6 @@
     <None Include="shaders\StdModelVS_Body.hlsli" />
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="shaders\StdModelVS.hlsl" />
     <FxCompile Include="shaders\LitPS.hlsl" />
     <FxCompile Include="shaders\CopyPS.hlsl" />
     <FxCompile Include="shaders\Monotone.hlsl" />

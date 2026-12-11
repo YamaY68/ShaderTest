@@ -22,68 +22,10 @@ struct EmissiveParams
 	FLOAT4 emissive;   // rgb：光る色、a：強さ
 };
 
-// 頂点の形式を名前にする（5-1 の調査用）
-const char* VertexTypeName(int type)
-{
-	switch (type)
-	{
-	case DX_MV1_VERTEX_TYPE_1FRAME:      return "1FRAME";
-	case DX_MV1_VERTEX_TYPE_4FRAME:      return "4FRAME";
-	case DX_MV1_VERTEX_TYPE_8FRAME:      return "8FRAME";
-	case DX_MV1_VERTEX_TYPE_NMAP_1FRAME: return "NMAP_1FRAME";
-	case DX_MV1_VERTEX_TYPE_NMAP_4FRAME: return "NMAP_4FRAME";
-	case DX_MV1_VERTEX_TYPE_NMAP_8FRAME: return "NMAP_8FRAME";
-	default:                             return "その他";
-	}
-}
-
-// モデルのトライアングルリストごとの頂点の形式を printfDx で出す（5-1 の調査用）
-void PrintVertexTypes(const char* name, int model)
-{
-	int num = MV1GetTriangleListNum(model);
-	printfDx("%s：トライアングルリスト %d 個\n", name, num);
-
-	for (int i = 0; i < num; i++)
-	{
-		int type = MV1GetTriangleListVertexType(model, i);
-		printfDx("  [%d] %s (%d)\n", i, VertexTypeName(type), type);
-	}
-}
-
-
 // アニメーションのファイルの中で使う番号（2つ以上入っていたら 1 番。0 番は止まったポーズのため）
 int AnimIndexInFile(int animModel)
 {
 	return (MV1GetAnimNum(animModel) > 1) ? 1 : 0;
-}
-
-
-// メッシュを持つフレームと、そのメッシュのマテリアル名を printfDx で出す（6-1 の調査用）
-void PrintMeshFrames(const char* name, int model)
-{
-	int frameNum = MV1GetFrameNum(model);
-	printfDx("%s：フレーム %d 個（メッシュを持つものだけ表示）\n", name, frameNum);
-
-	for (int i = 0; i < frameNum; i++)
-	{
-		int meshNum = MV1GetFrameMeshNum(model, i);
-		if (meshNum == 0)
-		{
-			continue;
-		}
-
-		int parent = MV1GetFrameParent(model, i);
-		printfDx("  フレーム[%d] %s  親：%s\n", i, MV1GetFrameName(model, i),
-			(parent >= 0) ? MV1GetFrameName(model, parent) : "なし");
-
-		for (int m = 0; m < meshNum; m++)
-		{
-			int mesh = MV1GetFrameMesh(model, i, m);
-			int material = MV1GetMeshMaterial(model, mesh);
-			printfDx("    メッシュ[%d] マテリアル[%d] %s\n", mesh, material,
-				MV1GetMaterialName(model, material));
-		}
-	}
 }
 
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
@@ -168,9 +110,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	bool useShaderKit = true;
 	bool prevKey3 = false;
 	bool prevKey4 = false;
-
-	printfDx("\n\n\n\n\n");   // 左上の文字と重ならないように下げる
-	PrintMeshFrames("Player", player);
 
 	// 剣と盾のフレーム
 	// このモデルは、フレームの名前と中身がずれている（6-2 で確認）ので、中身から決めた番号を使う
