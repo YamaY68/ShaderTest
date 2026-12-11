@@ -71,5 +71,6 @@ namespace sk
 		std::vector<std::unique_ptr<Material>> materials_;
 
 		int sceneScreen_;   // シーンを描くスクリーン
+		int copyPS_;        // シーンを画面に写すときのシェーダー
 	};
 }

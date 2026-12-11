@@ -22,8 +22,7 @@ namespace sk
 	}
 
 	Renderer::Renderer(void)
-		: initialized_(false), cameraPos_{ 0.0f, 0.0f, 0.0f }, sceneScreen_(-1)
-	{
+		: initialized_(false), cameraPos_{ 0.0f, 0.0f, 0.0f }, sceneScreen_(-1), copyPS_(-1) {
 	}
 
 	Renderer::~Renderer(void)
@@ -51,6 +50,13 @@ namespace sk
 			return false;
 		}
 
+		// シーンを画面に写すときのシェーダー
+		copyPS_ = shaders_->LoadPS("CopyPS.cso");
+		if (copyPS_ == -1)
+		{
+			return false;
+		}
+
 		initialized_ = true;
 		return true;
 	}
@@ -73,7 +79,7 @@ namespace sk
 		materials_.clear();
 		frameCB_.reset();
 		shaders_.reset();
-
+		copyPS_ = -1;   // 本体は shaders_ と一緒に解放済み
 		initialized_ = false;
 	}
 
@@ -125,8 +131,8 @@ namespace sk
 		queue_->Execute(cameraPos_);
 		queue_->Clear();
 
-		// 画面に写す（4-2 でここにポストエフェクトを挟む）
+		// 画面に写す
 		SetDrawScreenKeepCamera(DX_SCREEN_BACK);
-		DrawGraph(0, 0, sceneScreen_, FALSE);
+		DrawFullscreenQuad(copyPS_, sceneScreen_, desc_.screenWidth, desc_.screenHeight);
 	}
 }

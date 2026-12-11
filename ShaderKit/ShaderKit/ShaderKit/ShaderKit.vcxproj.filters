@@ -75,5 +75,6 @@
   <ItemGroup>
     <FxCompile Include="shaders\StdModelVS.hlsl" />
     <FxCompile Include="shaders\LitPS.hlsl" />
+    <FxCompile Include="shaders\CopyPS.hlsl" />
   </ItemGroup>
 </Project>
