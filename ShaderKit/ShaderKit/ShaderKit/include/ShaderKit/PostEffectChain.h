@@ -25,11 +25,11 @@ namespace sk
 
 		// ピンポン用スクリーンを作る（Renderer が呼ぶ）
 		bool Init(int width, int height);
-
 		// srcScreen にエフェクトを順にかけて、結果の画像を返す（Renderer が呼ぶ）
+		// emissiveScreen はエフェクトから t1（SK_T_EMISSIVE）で読める
 		// かけるものがなければ srcScreen をそのまま返す
 		// ※描き先が変わるので、呼んだ後に描き先を決め直すこと
-		int Execute(int srcScreen);
+		int Execute(int srcScreen, int emissiveScreen);
 
 	private:
 

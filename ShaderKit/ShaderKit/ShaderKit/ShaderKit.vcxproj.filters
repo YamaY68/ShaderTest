@@ -97,5 +97,6 @@
     <FxCompile Include="shaders\StdModelVS_N4F.hlsl" />
     <FxCompile Include="shaders\StdModelVS_N8F.hlsl" />
     <FxCompile Include="shaders\EmissivePS.hlsl" />
+    <FxCompile Include="shaders\EmissiveAdd.hlsl" />
   </ItemGroup>
 </Project>

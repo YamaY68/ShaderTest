@@ -2,7 +2,7 @@
 #include <ShaderKit/PostEffectChain.h>
 #include <ShaderKit/ShaderCache.h>
 #include "ScreenUtil.h"
-
+#include "../shaders/SlotConfig.h"
 namespace sk
 {
 	PostEffectChain::PostEffectChain(ShaderCache& shaders)
@@ -45,8 +45,11 @@ namespace sk
 		return true;
 	}
 
-	int PostEffectChain::Execute(int srcScreen)
+	int PostEffectChain::Execute(int srcScreen, int emissiveScreen)
 	{
+		// 光る量のスクリーンを t1 にセット（どのエフェクトからも読める）
+		SetUseTextureToShader(SK_T_EMISSIVE, emissiveScreen);
+
 		int src = srcScreen;
 		int next = 0;   // 次に書き込むスクリーンの番号
 
@@ -66,6 +69,9 @@ namespace sk
 			src = dst;
 			next = 1 - next;
 		}
+
+		// 外す（付けたままだと、次のフレームでこのスクリーンに書けない）
+		SetUseTextureToShader(SK_T_EMISSIVE, -1);
 
 		return src;
 	}

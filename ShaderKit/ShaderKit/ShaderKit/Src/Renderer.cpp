@@ -199,7 +199,7 @@ namespace sk
 		SetRenderTargetToShader(1, -1);
 
 		// ポストエフェクトをかける（なければ sceneScreen_ のまま）
-		int result = postEffects_->Execute(sceneScreen_);
+		int result = postEffects_->Execute(sceneScreen_, emissiveScreen_);
 
 		// 確認用の表示なら、写すものを差しかえる
 		if (debugView_ == DebugView::Emissive)
