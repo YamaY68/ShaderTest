@@ -68,6 +68,9 @@
     <ClInclude Include="include\ShaderKit\LightSettings.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
+    <ClInclude Include="include\ShaderKit\BloomSettings.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
     <ClInclude Include="include\ShaderKit\Renderer.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>

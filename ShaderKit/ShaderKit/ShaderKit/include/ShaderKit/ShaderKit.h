@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "Types.h"
 #include "LightSettings.h"
+#include "BloomSettings.h"
 #include "ShaderCache.h"
 #include "ConstantBuffer.h"
 #include "Material.h"

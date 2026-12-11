@@ -3,6 +3,7 @@
 #include <ShaderKit/ShaderCache.h>
 #include <ShaderKit/ConstantBuffer.h>
 #include <ShaderKit/PostEffectChain.h>
+#include <ShaderKit/PostEffect.h>
 #include "RenderQueue.h"
 #include "ScreenUtil.h"
 #include "../shaders/SlotConfig.h"
@@ -20,11 +21,19 @@ namespace sk
 			Float4 ambient;      // rgb：環境光の色
 		};
 		static_assert(sizeof(FrameData) % 16 == 0, "FrameData は16バイトの倍数にしてください");
+
+		// EmissiveAdd.hlsl の cbEmissiveAdd と同じ並び
+		struct EmissiveAddParams
+		{
+			float strength;   // 足す強さ
+			float pad[3];     // 16バイトにそろえるため
+		};
+		static_assert(sizeof(EmissiveAddParams) % 16 == 0, "EmissiveAddParams は16バイトの倍数にしてください");
 	}
 
 	Renderer::Renderer(void)
 		: initialized_(false), cameraPos_{ 0.0f, 0.0f, 0.0f }, sceneScreen_(-1), copyPS_(-1),
-		emissiveScreen_(-1), debugView_(DebugView::None) {
+		emissiveScreen_(-1), bloomScreen_(-1), debugView_(DebugView::None) {
 	}
 
 	Renderer::~Renderer(void)
@@ -87,6 +96,18 @@ namespace sk
 			return false;
 		}
 
+		// ぼかした光をシーンに足すもの
+		bloomAdd_ = std::make_unique<PostEffect>(*shaders_, "EmissiveAdd.cso");
+
+		// 光を足した結果を書くスクリーン（最後に写す色なので、ふつうのスクリーン）
+		bloomScreen_ = MakeScreen(desc_.screenWidth, desc_.screenHeight, FALSE);
+		if (bloomScreen_ == -1)
+		{
+			printfDx("[ShaderKit] ブルーム用スクリーンの作成に失敗\n");
+			Shutdown();
+			return false;
+		}
+
 		initialized_ = true;
 		return true;
 	}
@@ -106,9 +127,16 @@ namespace sk
 			emissiveScreen_ = -1;
 		}
 
+		if (bloomScreen_ != -1)
+		{
+			DeleteGraph(bloomScreen_);
+			bloomScreen_ = -1;
+		}
+
 		// 登録を消してから、Material → 定数バッファ → シェーダーの順に解放
 		postEffects_.reset();   // スクリーンとシェーダーを使っているので先に消す
 		blur_.reset();
+		bloomAdd_.reset();
 		queue_.reset();
 		materials_.clear();
 		frameCB_.reset();
@@ -128,6 +156,11 @@ namespace sk
 	LightSettings& Renderer::Light(void)
 	{
 		return light_;
+	}
+
+	BloomSettings& Renderer::Bloom(void)
+	{
+		return bloom_;
 	}
 
 	PostEffectChain& Renderer::PostEffects(void)
@@ -199,11 +232,29 @@ namespace sk
 		// 1番の書き先を外す（付けたままだと、テクスチャとして読めない）
 		SetRenderTargetToShader(1, -1);
 
-		// 光る量をぼかす（ブルーム用）
-		int glow = blur_->Execute(emissiveScreen_);
+		// 光る量をぼかす（ブルームがオフでも、確認用に表示するときはぼかす）
+		int glow = -1;
+		if (bloom_.enabled || debugView_ == DebugView::Glow)
+		{
+			glow = blur_->Execute(emissiveScreen_);
+		}
 
-		// ポストエフェクトをかける（t1 にはぼかした光を渡す。なければ sceneScreen_ のまま）
-		int result = postEffects_->Execute(sceneScreen_, glow);
+		// ブルーム：シーンにぼかした光を足して bloomScreen_ に書く
+		int scene = sceneScreen_;
+		if (bloom_.enabled)
+		{
+			bloomAdd_->SetParams(EmissiveAddParams{ bloom_.strength, { 0.0f, 0.0f, 0.0f } });
+
+			SetUseTextureToShader(SK_T_EMISSIVE, glow);
+			SetDrawScreenKeepCamera(bloomScreen_);
+			bloomAdd_->Draw(sceneScreen_, desc_.screenWidth, desc_.screenHeight);
+			SetUseTextureToShader(SK_T_EMISSIVE, -1);
+
+			scene = bloomScreen_;
+		}
+
+		// ユーザーのポストエフェクトをかける（t1 にはぼかした光を渡す。なければ scene のまま）
+		int result = postEffects_->Execute(scene, glow);
 
 		// 確認用の表示なら、写すものを差しかえる
 		if (debugView_ == DebugView::Emissive)

@@ -146,6 +146,7 @@
     <ClInclude Include="Src\Blur.h" />
     <ClInclude Include="include\ShaderKit\ConstantBuffer.h" />
     <ClInclude Include="include\ShaderKit\LightSettings.h" />
+    <ClInclude Include="include\ShaderKit\BloomSettings.h" />
     <ClInclude Include="include\ShaderKit\Material.h" />
     <ClInclude Include="include\ShaderKit\PostEffect.h" />
     <ClInclude Include="include\ShaderKit\PostEffectChain.h" />

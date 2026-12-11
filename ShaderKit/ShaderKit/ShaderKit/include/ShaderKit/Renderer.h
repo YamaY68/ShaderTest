@@ -4,6 +4,7 @@
 #include <memory>
 #include "Types.h"
 #include "LightSettings.h"
+#include "BloomSettings.h"
 #include "Material.h"
 
 namespace sk
@@ -13,6 +14,7 @@ namespace sk
 	class RenderQueue;
 	class PostEffectChain;
 	class Blur;
+	class PostEffect;
 	// 初期化の設定
 	struct RendererDesc
 	{
@@ -54,6 +56,9 @@ namespace sk
 		// ライトの設定（書き換えると次の BeginFrame から反映）
 		LightSettings& Light(void);
 
+		// ブルームの設定（書き換えると次の EndFrame から反映）
+		BloomSettings& Bloom(void);
+
 		// ポストエフェクトの登録先（登録順にかかる）
 		PostEffectChain& PostEffects(void);
 
@@ -84,6 +89,7 @@ namespace sk
 		bool initialized_;
 		RendererDesc desc_;
 		LightSettings light_;
+		BloomSettings bloom_;
 		Float3 cameraPos_;
 
 		std::unique_ptr<ShaderCache> shaders_;
@@ -91,11 +97,13 @@ namespace sk
 		std::unique_ptr<RenderQueue> queue_;
 		std::unique_ptr<PostEffectChain> postEffects_;
 		std::unique_ptr<Blur> blur_;   // 光る量をぼかす（ブルーム用）
+		std::unique_ptr<PostEffect> bloomAdd_;   // ぼかした光をシーンに足す
 		std::vector<std::unique_ptr<Material>> materials_;
 
 		int sceneScreen_;   // シーンを描くスクリーン
 		int copyPS_;           // シーンを画面に写すときのシェーダー
 		int emissiveScreen_;   // 光る量を書くスクリーン（1番の書き先。16bit 小数）
+		int bloomScreen_;      // シーンに光を足したものを書くスクリーン
 		DebugView debugView_;  // 最後に画面に写すもの
 	};
 }

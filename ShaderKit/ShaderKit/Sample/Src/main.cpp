@@ -16,13 +16,6 @@ struct VignetteParams
 	float pad;        // 16バイトにそろえるため
 };
 
-// EmissiveAdd.hlsl の cbEmissiveAdd と同じ並び
-struct EmissiveAddParams
-{
-	float strength;   // 足す強さ
-	float pad[3];     // 16バイトにそろえるため
-};
-
 // EmissivePS.hlsl の cbMaterial と同じ並び
 struct EmissiveParams
 {
@@ -71,15 +64,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// ライト
 	renderer.Light().direction = { 1.0f, 0.0f, 0.0f };   // 左から右へ進む光
 
-	// ポストエフェクト（登録順にかかる：モノクロ → ビネット）
+	// ポストエフェクト（登録順にかかる：モノクロ → ビネット。ブルームはその前に自動でかかる）
 	sk::PostEffect& monotone = renderer.PostEffects().Add("Monotone.cso");
-	sk::PostEffect& vignette = renderer.PostEffects().Add("Vignette.cso");	// ポストエフェクト（登録順にかかる：光を足す → モノクロ → ビネット）
-	sk::PostEffect& emissiveAdd = renderer.PostEffects().Add("EmissiveAdd.cso");
+	sk::PostEffect& vignette = renderer.PostEffects().Add("Vignette.cso");
 	vignette.SetParams(VignetteParams{ 0.8f, 0.4f, 0.6f, 0.0f });
-	emissiveAdd.SetParams(EmissiveAddParams{ 2.0f, { 0.0f, 0.0f, 0.0f } });   // ぼかすと薄くなるので強めに	// 最初は両方オフ
+
+	// 最初は両方オフ
 	monotone.SetEnabled(false);
 	vignette.SetEnabled(false);
-	emissiveAdd.SetEnabled(false);
+
 	// キーを押した瞬間だけ切り替えるため、前のフレームの状態を持っておく
 	bool prevKey1 = false;
 	bool prevKey2 = false;
@@ -220,13 +213,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKey6 = key6;
 
-		// 7キー：光る量を足すエフェクトを切り替える
+		// 7キー：ブルームを切り替える
 		bool key7 = CheckHitKey(KEY_INPUT_7) != 0;
 		if (key7 && !prevKey7)
 		{
-			emissiveAdd.SetEnabled(!emissiveAdd.IsEnabled());
+			renderer.Bloom().enabled = !renderer.Bloom().enabled;
 		}
 		prevKey7 = key7;
+
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -273,8 +267,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			viewName = "ぼかした光";
 		}
 		DrawFormatString(10, 70, GetColor(255, 255, 0), "[5] 盾：%s  [6] 表示：%s",
-			showShield ? "表示" : "非表示", viewName);		DrawFormatString(10, 90, GetColor(255, 255, 0), "[7] 光を足す：%s",
-			emissiveAdd.IsEnabled() ? "ON" : "OFF");
+			showShield ? "表示" : "非表示", viewName);
+		DrawFormatString(10, 90, GetColor(255, 255, 0), "[7] ブルーム：%s",
+			renderer.Bloom().enabled ? "ON" : "OFF");
 		ScreenFlip();
 	}
 
