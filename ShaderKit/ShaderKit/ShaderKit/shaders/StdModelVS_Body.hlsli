@@ -1,4 +1,5 @@
 // StdModelVS の本体
+// 形式ごとの小さな .hlsl で VERTEX_INPUT を決めてから、これをインクルードする
 
 #include "Common/VertexToPixelHeader.hlsli"
 #include "Common/Vertex/VertexInputType.hlsli"
