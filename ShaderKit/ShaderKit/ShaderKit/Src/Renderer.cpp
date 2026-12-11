@@ -146,9 +146,9 @@ namespace sk
 
 	void Renderer::BeginFrame(const Float3& cameraPos)
 	{
-		// 光る量のスクリーンを黒で消す（何も書かれなかった所は「光らない」になる）
-		SetDrawScreenKeepCamera(emissiveScreen_);
-		ClearDrawScreen();
+		// 光る量のスクリーンを黒で塗る（何も書かれなかった所は「光らない」になる）
+		// ※ClearDrawScreen は SetBackgroundColor の色で消すので、黒にならないことがある
+		FillGraph(emissiveScreen_, 0, 0, 0, 0);
 
 		// 描き先をシーン用スクリーンにして消す
 		SetDrawScreenKeepCamera(sceneScreen_);
