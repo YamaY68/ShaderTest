@@ -7,11 +7,21 @@ struct LitParams
 	FLOAT4 diffColor;    // テクスチャに掛ける色（a：不透明度）
 };
 
+// Vignette.hlsl の cbVignette と同じ並び
+struct VignetteParams
+{
+	float strength;   // 暗くする強さ（0?1）
+	float radius;     // 暗くなり始める距離（中心から角までを 1）
+	float softness;   // 暗くなりきるまでの幅
+	float pad;        // 16バイトにそろえるため
+};
+
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 {
 	// ウィンドウ設定
 	ChangeWindowMode(TRUE);
 	SetGraphMode(1280, 720, 32);
+	SetBackgroundColor(64, 96, 128);  
 
 	if (DxLib_Init() == -1)
 	{
@@ -35,10 +45,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// ライト
 	renderer.Light().direction = { 1.0f, 0.0f, 0.0f };   // 左から右へ進む光
 
-	// ポストエフェクト（4-2c の確認用：何もしないエフェクトを2つ）
-	sk::PostEffect& testA = renderer.PostEffects().Add("CopyPS.cso");
-	sk::PostEffect& testB = renderer.PostEffects().Add("CopyPS.cso");
+	// ポストエフェクト（登録順にかかる：モノクロ → ビネット）
+	sk::PostEffect& monotone = renderer.PostEffects().Add("Monotone.cso");
+	sk::PostEffect& vignette = renderer.PostEffects().Add("Vignette.cso");
+	vignette.SetParams(VignetteParams{ 0.8f, 0.4f, 0.6f, 0.0f });
 
+	// 最初は両方オフ
+	monotone.SetEnabled(false);
+	vignette.SetEnabled(false);
+
+	// キーを押した瞬間だけ切り替えるため、前のフレームの状態を持っておく
+	bool prevKey1 = false;
+	bool prevKey2 = false;
 	// モデル読み込み（3つ）
 	int moonA = MV1LoadModel("Data/Model/Moon/Moon.mv1");
 	int moonB = MV1DuplicateModel(moonA);
@@ -66,10 +84,22 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	while (ProcessMessage() == 0 && CheckHitKey(KEY_INPUT_ESCAPE) == 0)
 	{
 		ClearDrawScreen();
-		// 確認用：スペースを押している間は testB をオフ
-		testB.SetEnabled(CheckHitKey(KEY_INPUT_SPACE) == 0);
-		renderer.BeginFrame({ cameraPos.x, cameraPos.y, cameraPos.z });
 
+		// 1キー：モノクロ、2キー：ビネット（押した瞬間に切り替え）
+		bool key1 = CheckHitKey(KEY_INPUT_1) != 0;
+		bool key2 = CheckHitKey(KEY_INPUT_2) != 0;
+		if (key1 && !prevKey1)
+		{
+			monotone.SetEnabled(!monotone.IsEnabled());
+		}
+		if (key2 && !prevKey2)
+		{
+			vignette.SetEnabled(!vignette.IsEnabled());
+		}
+		prevKey1 = key1;
+		prevKey2 = key2;
+
+		renderer.BeginFrame({ cameraPos.x, cameraPos.y, cameraPos.z });
 		// わざと半透明を先に登録（それでも最後に描かれるはず）
 		renderer.Submit(moonC, glassMat);
 		renderer.Submit(moonA, whiteMat);
@@ -78,7 +108,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		renderer.EndFrame();
 
 		DrawFormatString(10, 10, GetColor(255, 255, 255), "%s", sk::GetVersion());
-
+		DrawFormatString(10, 30, GetColor(255, 255, 0), "[1] モノクロ：%s  [2] ビネット：%s",
+			monotone.IsEnabled() ? "ON" : "OFF",
+			vignette.IsEnabled() ? "ON" : "OFF");
 		ScreenFlip();
 	}
 

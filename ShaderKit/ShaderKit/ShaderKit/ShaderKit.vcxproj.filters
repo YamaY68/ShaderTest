@@ -88,5 +88,7 @@
     <FxCompile Include="shaders\StdModelVS.hlsl" />
     <FxCompile Include="shaders\LitPS.hlsl" />
     <FxCompile Include="shaders\CopyPS.hlsl" />
+    <FxCompile Include="shaders\Monotone.hlsl" />
+    <FxCompile Include="shaders\Vignette.hlsl" />
   </ItemGroup>
 </Project>
