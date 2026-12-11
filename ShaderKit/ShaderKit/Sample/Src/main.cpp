@@ -1,24 +1,53 @@
-#include <DxLib.h>
+ï»¿#include <DxLib.h>
 #include <ShaderKit/ShaderKit.h>
 
-// LitPS.hlsl ‚Ì cbMaterial ‚Æ“¯‚¶•À‚Ñ
+// LitPS.hlsl ã® cbMaterial ã¨åŒã˜ä¸¦ã³
 struct LitParams
 {
-	FLOAT4 diffColor;    // ƒeƒNƒXƒ`ƒƒ‚ÉŠ|‚¯‚éFiaF•s“§–¾“xj
+	FLOAT4 diffColor;    // ãƒ†ã‚¯ã‚¹ãƒãƒ£ã«æ›ã‘ã‚‹è‰²ï¼ˆaï¼šä¸é€æ˜åº¦ï¼‰
 };
 
-// Vignette.hlsl ‚Ì cbVignette ‚Æ“¯‚¶•À‚Ñ
+// Vignette.hlsl ã® cbVignette ã¨åŒã˜ä¸¦ã³
 struct VignetteParams
 {
-	float strength;   // ˆÃ‚­‚·‚é‹­‚³i0?1j
-	float radius;     // ˆÃ‚­‚È‚èn‚ß‚é‹——£i’†S‚©‚çŠp‚Ü‚Å‚ğ 1j
-	float softness;   // ˆÃ‚­‚È‚è‚«‚é‚Ü‚Å‚Ì•
-	float pad;        // 16ƒoƒCƒg‚É‚»‚ë‚¦‚é‚½‚ß
+	float strength;   // æš—ãã™ã‚‹å¼·ã•ï¼ˆ0ã€œ1ï¼‰
+	float radius;     // æš—ããªã‚Šå§‹ã‚ã‚‹è·é›¢ï¼ˆä¸­å¿ƒã‹ã‚‰è§’ã¾ã§ã‚’ 1ï¼‰
+	float softness;   // æš—ããªã‚Šãã‚‹ã¾ã§ã®å¹…
+	float pad;        // 16ãƒã‚¤ãƒˆã«ãã‚ãˆã‚‹ãŸã‚
 };
+
+
+// é ‚ç‚¹ã®å½¢å¼ã‚’åå‰ã«ã™ã‚‹ï¼ˆ5-1 ã®èª¿æŸ»ç”¨ï¼‰
+const char* VertexTypeName(int type)
+{
+	switch (type)
+	{
+	case DX_MV1_VERTEX_TYPE_1FRAME:      return "1FRAME";
+	case DX_MV1_VERTEX_TYPE_4FRAME:      return "4FRAME";
+	case DX_MV1_VERTEX_TYPE_8FRAME:      return "8FRAME";
+	case DX_MV1_VERTEX_TYPE_NMAP_1FRAME: return "NMAP_1FRAME";
+	case DX_MV1_VERTEX_TYPE_NMAP_4FRAME: return "NMAP_4FRAME";
+	case DX_MV1_VERTEX_TYPE_NMAP_8FRAME: return "NMAP_8FRAME";
+	default:                             return "ãã®ä»–";
+	}
+}
+
+// ãƒ¢ãƒ‡ãƒ«ã®ãƒˆãƒ©ã‚¤ã‚¢ãƒ³ã‚°ãƒ«ãƒªã‚¹ãƒˆã”ã¨ã®é ‚ç‚¹ã®å½¢å¼ã‚’ printfDx ã§å‡ºã™ï¼ˆ5-1 ã®èª¿æŸ»ç”¨ï¼‰
+void PrintVertexTypes(const char* name, int model)
+{
+	int num = MV1GetTriangleListNum(model);
+	printfDx("%sï¼šãƒˆãƒ©ã‚¤ã‚¢ãƒ³ã‚°ãƒ«ãƒªã‚¹ãƒˆ %d å€‹\n", name, num);
+
+	for (int i = 0; i < num; i++)
+	{
+		int type = MV1GetTriangleListVertexType(model, i);
+		printfDx("  [%d] %s (%d)\n", i, VertexTypeName(type), type);
+	}
+}
 
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 {
-	// ƒEƒBƒ“ƒhƒEİ’è
+	// ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦è¨­å®š
 	ChangeWindowMode(TRUE);
 	SetGraphMode(1280, 720, 32);
 	SetBackgroundColor(64, 96, 128);  
@@ -30,11 +59,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	SetDrawScreen(DX_SCREEN_BACK);
 
-	// 3D ‚Ìİ’è
+	// 3D ã®è¨­å®š
 	SetUseZBuffer3D(TRUE);
 	SetWriteZBuffer3D(TRUE);
 
-	// ShaderKit ‚Ì‰Šú‰»
+	// ShaderKit ã®åˆæœŸåŒ–
 	sk::Renderer renderer;
 	sk::RendererDesc desc;
 	desc.screenWidth = 1280;
@@ -42,37 +71,44 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	desc.shaderDir = "Data/Shader/";
 	if (!renderer.Init(desc))
 	{
-		// printfDx ‚ÌƒGƒ‰[‚Í ScreenFlip ‚Å‰æ–Ê‚Éo‚é‚Ì‚ÅAŒ©‚¦‚é‚æ‚¤‚É‚µ‚Ä‚©‚çI‚í‚é
+		// printfDx ã®ã‚¨ãƒ©ãƒ¼ã¯ ScreenFlip ã§ç”»é¢ã«å‡ºã‚‹ã®ã§ã€è¦‹ãˆã‚‹ã‚ˆã†ã«ã—ã¦ã‹ã‚‰çµ‚ã‚ã‚‹
 		ScreenFlip();
 		WaitKey();
 		DxLib_End();
 		return -1;
 	}
 
-	// ƒ‰ƒCƒg
-	renderer.Light().direction = { 1.0f, 0.0f, 0.0f };   // ¶‚©‚ç‰E‚Öi‚ŞŒõ
+	// ãƒ©ã‚¤ãƒˆ
+	renderer.Light().direction = { 1.0f, 0.0f, 0.0f };   // å·¦ã‹ã‚‰å³ã¸é€²ã‚€å…‰
 
-	// ƒ|ƒXƒgƒGƒtƒFƒNƒgi“o˜^‡‚É‚©‚©‚éFƒ‚ƒmƒNƒ ¨ ƒrƒlƒbƒgj
-	sk::PostEffect& monotone = renderer.PostEffects().Add("Mootone.cso");
+	// ãƒã‚¹ãƒˆã‚¨ãƒ•ã‚§ã‚¯ãƒˆï¼ˆç™»éŒ²é †ã«ã‹ã‹ã‚‹ï¼šãƒ¢ãƒã‚¯ãƒ­ â†’ ãƒ“ãƒãƒƒãƒˆï¼‰
+	sk::PostEffect& monotone = renderer.PostEffects().Add("Monotone.cso");
 	sk::PostEffect& vignette = renderer.PostEffects().Add("Vignette.cso");
 	vignette.SetParams(VignetteParams{ 0.8f, 0.4f, 0.6f, 0.0f });
 
-	// Å‰‚Í—¼•ûƒIƒt
+	// æœ€åˆã¯ä¸¡æ–¹ã‚ªãƒ•
 	monotone.SetEnabled(false);
 	vignette.SetEnabled(false);
 
-	// ƒL[‚ğ‰Ÿ‚µ‚½uŠÔ‚¾‚¯Ø‚è‘Ö‚¦‚é‚½‚ßA‘O‚ÌƒtƒŒ[ƒ€‚Ìó‘Ô‚ğ‚Á‚Ä‚¨‚­
+	// ã‚­ãƒ¼ã‚’æŠ¼ã—ãŸç¬é–“ã ã‘åˆ‡ã‚Šæ›¿ãˆã‚‹ãŸã‚ã€å‰ã®ãƒ•ãƒ¬ãƒ¼ãƒ ã®çŠ¶æ…‹ã‚’æŒã£ã¦ãŠã
 	bool prevKey1 = false;
 	bool prevKey2 = false;
-	// ƒ‚ƒfƒ‹“Ç‚İ‚İi3‚Âj
+	// ãƒ¢ãƒ‡ãƒ«èª­ã¿è¾¼ã¿ï¼ˆ3ã¤ï¼‰
 	int moonA = MV1LoadModel("Data/Model/Moon/Moon.mv1");
 	int moonB = MV1DuplicateModel(moonA);
 	int moonC = MV1DuplicateModel(moonA);
 	MV1SetPosition(moonA, VGet(-150.0f, 0.0f, 0.0f));
 	MV1SetPosition(moonB, VGet(150.0f, 0.0f, 0.0f));
-	MV1SetPosition(moonC, VGet(0.0f, 0.0f, -150.0f));   // 2‚Â‚ÌŠÔ‚Ìè‘O
+	MV1SetPosition(moonC, VGet(0.0f, 0.0f, -150.0f));   // 2ã¤ã®é–“ã®æ‰‹å‰
 
-	// ƒ}ƒeƒŠƒAƒ‹
+	// 5-1 ã®èª¿æŸ»ç”¨ï¼šPlayer ã¯ã¾ã æã‹ãªã„
+	int player = MV1LoadModel("Data/Model/Player/Player.mv1");
+
+	printfDx("\n\n\n");   // å·¦ä¸Šã®æ–‡å­—ã¨é‡ãªã‚‰ãªã„ã‚ˆã†ã«ä¸‹ã’ã‚‹
+	PrintVertexTypes("Moon", moonA);
+	PrintVertexTypes("Player", player);
+
+	// ãƒãƒ†ãƒªã‚¢ãƒ«
 	sk::Material& whiteMat = renderer.CreateMaterial("StdModelVS.cso", "LitPS.cso");
 	sk::Material& redMat = renderer.CreateMaterial("StdModelVS.cso", "LitPS.cso");
 	sk::Material& glassMat = renderer.CreateMaterial("StdModelVS.cso", "LitPS.cso",
@@ -80,10 +116,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	whiteMat.SetPSParams(LitParams{ { 1.0f, 1.0f, 1.0f, 1.0f } });
 	redMat.SetPSParams(LitParams{ { 1.0f, 0.5f, 0.5f, 1.0f } });
-	glassMat.SetPSParams(LitParams{ { 0.5f, 0.7f, 1.0f, 0.5f } });   // Â‚Á‚Û‚­”¼•ª“§‚¯‚é
+	glassMat.SetPSParams(LitParams{ { 0.5f, 0.7f, 1.0f, 0.5f } });   // é’ã£ã½ãåŠåˆ†é€ã‘ã‚‹
 	glassMat.SetBlendMode(DX_BLENDMODE_ALPHA);
 
-	// ƒJƒƒ‰
+	// ã‚«ãƒ¡ãƒ©
 	VECTOR cameraPos = VGet(0.0f, 0.0f, -500.0f);
 	SetCameraNearFar(1.0f, 10000.0f);
 	SetCameraPositionAndTarget_UpVecY(cameraPos, VGet(0.0f, 0.0f, 0.0f));
@@ -92,7 +128,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	{
 		ClearDrawScreen();
 
-		// 1ƒL[Fƒ‚ƒmƒNƒA2ƒL[Fƒrƒlƒbƒgi‰Ÿ‚µ‚½uŠÔ‚ÉØ‚è‘Ö‚¦j
+		// 1ã‚­ãƒ¼ï¼šãƒ¢ãƒã‚¯ãƒ­ã€2ã‚­ãƒ¼ï¼šãƒ“ãƒãƒƒãƒˆï¼ˆæŠ¼ã—ãŸç¬é–“ã«åˆ‡ã‚Šæ›¿ãˆï¼‰
 		bool key1 = CheckHitKey(KEY_INPUT_1) != 0;
 		bool key2 = CheckHitKey(KEY_INPUT_2) != 0;
 		if (key1 && !prevKey1)
@@ -107,7 +143,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		prevKey2 = key2;
 
 		renderer.BeginFrame({ cameraPos.x, cameraPos.y, cameraPos.z });
-		// ‚í‚´‚Æ”¼“§–¾‚ğæ‚É“o˜^i‚»‚ê‚Å‚àÅŒã‚É•`‚©‚ê‚é‚Í‚¸j
+		// ã‚ã–ã¨åŠé€æ˜ã‚’å…ˆã«ç™»éŒ²ï¼ˆãã‚Œã§ã‚‚æœ€å¾Œã«æã‹ã‚Œã‚‹ã¯ãšï¼‰
 		renderer.Submit(moonC, glassMat);
 		renderer.Submit(moonA, whiteMat);
 		renderer.Submit(moonB, redMat);
@@ -115,17 +151,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		renderer.EndFrame();
 
 		DrawFormatString(10, 10, GetColor(255, 255, 255), "%s", sk::GetVersion());
-		DrawFormatString(10, 30, GetColor(255, 255, 0), "[1] ƒ‚ƒmƒNƒF%s  [2] ƒrƒlƒbƒgF%s",
+		DrawFormatString(10, 30, GetColor(255, 255, 0), "[1] ãƒ¢ãƒã‚¯ãƒ­ï¼š%s  [2] ãƒ“ãƒãƒƒãƒˆï¼š%s",
 			monotone.IsEnabled() ? "ON" : "OFF",
 			vignette.IsEnabled() ? "ON" : "OFF");
 		ScreenFlip();
 	}
 
+	MV1DeleteModel(player);
 	MV1DeleteModel(moonC);
 	MV1DeleteModel(moonB);
 	MV1DeleteModel(moonA);
 
-	// DxLib ‚ğI—¹‚·‚é‘O‚É ShaderKit ‚ğI—¹‚·‚é
+	// DxLib ã‚’çµ‚äº†ã™ã‚‹å‰ã« ShaderKit ã‚’çµ‚äº†ã™ã‚‹
 	renderer.Shutdown();
 
 	DxLib_End();
