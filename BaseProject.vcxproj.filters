@@ -251,6 +251,9 @@
     <ClInclude Include="Src\Object\Water.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
+    <ClInclude Include="ShaderKit\ShaderKit\ShaderKit\shaders\SlotConfig.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="Src\Shader\Common\VertexToPixelHeader.hlsli" />
@@ -260,6 +263,7 @@
     <None Include="Src\Shader\Common\Vertex\CommonShader3DHeader.hlsli" />
     <None Include="Src\Shader\Common\Pixel\PixelShader3DHeader.hlsli" />
     <None Include="Src\Shader\Common\Pixel\PixelShader2DHeader.hlsli" />
+    <None Include="ShaderKit\ShaderKit\ShaderKit\shaders\Frame.hlsli" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Src\Shader\PostEffect\Monotone.hlsl" />
@@ -273,5 +277,11 @@
     <FxCompile Include="Src\Shader\Vertex\RimLightPS.hlsl" />
     <FxCompile Include="Src\Shader\Vertex\WaterWavePS.hlsl" />
     <FxCompile Include="Src\Shader\Vertex\WaterWaveVS.hlsl" />
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\CopyPS.hlsl" />
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\LitPS.hlsl" />
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\Monotone.hlsl" />
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\StdModelVS.hlsl" />
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\StdModelVS_Body.hlsl" />
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\Vignette.hlsl" />
   </ItemGroup>
 </Project>

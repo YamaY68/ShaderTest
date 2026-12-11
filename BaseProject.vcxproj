@@ -53,6 +53,7 @@
     <ClCompile Include="Src\Object\Water.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="ShaderKit\ShaderKit\ShaderKit\shaders\SlotConfig.h" />
     <ClInclude Include="Src\Object\RimMoon.h" />
     <ClInclude Include="Src\Object\Moon.h" />
     <ClInclude Include="Src\Renderer\ModelMaterial.h" />
@@ -87,6 +88,7 @@
     <ClInclude Include="Src\Object\Water.h" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="ShaderKit\ShaderKit\ShaderKit\shaders\Frame.hlsli" />
     <None Include="Src\Shader\Common\Pixel\PixelShader2DHeader.hlsli" />
     <None Include="Src\Shader\Common\Pixel\PixelShader3DHeader.hlsli" />
     <None Include="Src\Shader\Common\VertexToPixelHeader.hlsli" />
@@ -96,6 +98,12 @@
     <None Include="Src\Shader\Common\Vertex\VertexShader3DHeader.hlsli" />
   </ItemGroup>
   <ItemGroup>
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\CopyPS.hlsl" />
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\LitPS.hlsl" />
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\Monotone.hlsl" />
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\StdModelVS.hlsl" />
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\StdModelVS_Body.hlsl" />
+    <FxCompile Include="ShaderKit\ShaderKit\ShaderKit\shaders\Vignette.hlsl" />
     <FxCompile Include="Src\Shader\PostEffect\LensDistortion.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
