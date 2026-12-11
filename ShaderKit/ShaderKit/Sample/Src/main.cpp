@@ -45,6 +45,13 @@ void PrintVertexTypes(const char* name, int model)
 	}
 }
 
+
+// アニメーションのファイルの中で使う番号（2つ以上入っていたら 1 番。0 番は止まったポーズのため）
+int AnimIndexInFile(int animModel)
+{
+	return (MV1GetAnimNum(animModel) > 1) ? 1 : 0;
+}
+
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 {
 	// ウィンドウ設定
@@ -101,10 +108,32 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	MV1SetPosition(moonB, VGet(150.0f, 0.0f, 0.0f));
 	MV1SetPosition(moonC, VGet(0.0f, 0.0f, -150.0f));   // 2つの間の手前
 
-	// 5-1 の調査用：Player はまだ描かない
+	// Player（手前に置いて、こちらを向かせる）
 	int player = MV1LoadModel("Data/Model/Player/Player.mv1");
+	MV1SetPosition(player, VGet(0.0f, -100.0f, -300.0f));
 
-	printfDx("\n\n\n");   // 左上の文字と重ならないように下げる
+	// アニメーション（3キーで切り替え）
+	const char* ANIM_NAMES[] = { "Idle", "Run", "Victory" };
+	const char* ANIM_PATHS[] = {
+		"Data/Model/Player/Idle.mv1",
+		"Data/Model/Player/Run.mv1",
+		"Data/Model/Player/Victory.mv1",
+	};
+	constexpr int NUM_ANIM = 3;
+	int animModels[NUM_ANIM];
+	for (int i = 0; i < NUM_ANIM; i++)
+	{
+		animModels[i] = MV1LoadModel(ANIM_PATHS[i]);
+	}
+	int animIndex = 0;
+	int attachNo = MV1AttachAnim(player, AnimIndexInFile(animModels[animIndex]), animModels[animIndex]);
+	float animTime = 0.0f;
+
+	// 4キー：ShaderKit で描くか、DxLib の標準で描くか（形の見比べ用）
+	bool useShaderKit = true;
+	bool prevKey3 = false;
+	bool prevKey4 = false;
+	printfDx("\n\n\n\n");   // 左上の文字と重ならないように下げる
 	PrintVertexTypes("Moon", moonA);
 	PrintVertexTypes("Player", player);
 
@@ -118,6 +147,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	redMat.SetPSParams(LitParams{ { 1.0f, 0.5f, 0.5f, 1.0f } });
 	glassMat.SetPSParams(LitParams{ { 0.5f, 0.7f, 1.0f, 0.5f } });   // 青っぽく半分透ける
 	glassMat.SetBlendMode(DX_BLENDMODE_ALPHA);
+
+	sk::Material& playerMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
+	playerMat.SetPSParams(LitParams{ { 1.0f, 1.0f, 1.0f, 1.0f } });
 
 	// カメラ
 	VECTOR cameraPos = VGet(0.0f, 0.0f, -500.0f);
@@ -142,11 +174,48 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		prevKey1 = key1;
 		prevKey2 = key2;
 
+		// 3キー：アニメーションを切り替える
+		bool key3 = CheckHitKey(KEY_INPUT_3) != 0;
+		if (key3 && !prevKey3)
+		{
+			MV1DetachAnim(player, attachNo);
+			animIndex = (animIndex + 1) % NUM_ANIM;
+			attachNo = MV1AttachAnim(player, AnimIndexInFile(animModels[animIndex]), animModels[animIndex]);
+			animTime = 0.0f;
+		}
+		prevKey3 = key3;
+
+		// 4キー：描き方を切り替える
+		bool key4 = CheckHitKey(KEY_INPUT_4) != 0;
+		if (key4 && !prevKey4)
+		{
+			useShaderKit = !useShaderKit;
+		}
+		prevKey4 = key4;
+
+		// アニメーションを進める（最後まで行ったら最初に戻る）
+		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
+		animTime += 0.5f;
+		if (totalTime > 0.0f && animTime >= totalTime)
+		{
+			animTime -= totalTime;
+		}
+		MV1SetAttachAnimTime(player, attachNo, animTime);
+
 		renderer.BeginFrame({ cameraPos.x, cameraPos.y, cameraPos.z });
 		// わざと半透明を先に登録（それでも最後に描かれるはず）
 		renderer.Submit(moonC, glassMat);
 		renderer.Submit(moonA, whiteMat);
 		renderer.Submit(moonB, redMat);
+
+		if (useShaderKit)
+		{
+			renderer.Submit(player, playerMat);
+		}
+		else
+		{
+			MV1DrawModel(player);   // 見比べ用：DxLib の標準の描き方
+		}
 
 		renderer.EndFrame();
 
@@ -154,9 +223,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		DrawFormatString(10, 30, GetColor(255, 255, 0), "[1] モノクロ：%s  [2] ビネット：%s",
 			monotone.IsEnabled() ? "ON" : "OFF",
 			vignette.IsEnabled() ? "ON" : "OFF");
+		DrawFormatString(10, 50, GetColor(255, 255, 0), "[3] アニメ：%s  [4] 描き方：%s",
+			ANIM_NAMES[animIndex],
+			useShaderKit ? "ShaderKit" : "DxLib標準");
 		ScreenFlip();
 	}
 
+	for (int i = 0; i < NUM_ANIM; i++)
+	{
+		MV1DeleteModel(animModels[i]);
+	}
 	MV1DeleteModel(player);
 	MV1DeleteModel(moonC);
 	MV1DeleteModel(moonB);
