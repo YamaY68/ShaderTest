@@ -5,9 +5,10 @@
 
 namespace sk
 {
-	void RenderQueue::Add(int model, int frame, const Material& material)
+	void RenderQueue::Add(int model, int frame, const Material& material,
+		const std::vector<int>& excludeFrames)
 	{
-		DrawItem item = { model, frame, &material, 0.0f };
+		DrawItem item = { model, frame, &material, 0.0f, excludeFrames };
 
 		if (material.GetPass() == RenderPass::Transparent)
 		{
@@ -66,31 +67,56 @@ namespace sk
 	{
 		item.material->Apply();
 
-		if (item.frame < 0)
+		if (item.frame >= 0)
 		{
-			// モデル全体：トライアングルリストを全部描く
-			int num = MV1GetTriangleListNum(item.model);
-			for (int i = 0; i < num; i++)
-			{
-				DrawTriangleList(item.model, i, *item.material);
-			}
+			// フレームだけ
+			DrawFrame(item.model, item.frame, *item.material);
 		}
 		else
 		{
-			// フレームだけ：フレームのメッシュ → メッシュのトライアングルリスト の順にたどる
-			int meshNum = MV1GetFrameMeshNum(item.model, item.frame);
-			for (int m = 0; m < meshNum; m++)
+			// モデル全体：全部のフレームをたどる（除くフレームは飛ばす）
+			int frameNum = MV1GetFrameNum(item.model);
+			for (int f = 0; f < frameNum; f++)
 			{
-				int mesh = MV1GetFrameMesh(item.model, item.frame, m);
-				int tlNum = MV1GetMeshTListNum(item.model, mesh);
-				for (int t = 0; t < tlNum; t++)
+				bool excluded = std::find(item.excludeFrames.begin(), item.excludeFrames.end(), f)
+					!= item.excludeFrames.end();
+				if (excluded)
 				{
-					DrawTriangleList(item.model, MV1GetMeshTList(item.model, mesh, t), *item.material);
+					continue;
 				}
+				DrawFrame(item.model, f, *item.material);
 			}
 		}
 
 		item.material->Unapply();
+	}
+
+	void RenderQueue::DrawFrame(int model, int frame, const Material& material) const
+	{
+		// MV1SetFrameVisible で非表示にされていたら描かない
+		if (MV1GetFrameVisible(model, frame) == FALSE)
+		{
+			return;
+		}
+
+		// フレームのメッシュ → メッシュのトライアングルリスト の順にたどる
+		int meshNum = MV1GetFrameMeshNum(model, frame);
+		for (int m = 0; m < meshNum; m++)
+		{
+			int mesh = MV1GetFrameMesh(model, frame, m);
+
+			// MV1SetMeshVisible で非表示にされていたら描かない
+			if (MV1GetMeshVisible(model, mesh) == FALSE)
+			{
+				continue;
+			}
+
+			int tlNum = MV1GetMeshTListNum(model, mesh);
+			for (int t = 0; t < tlNum; t++)
+			{
+				DrawTriangleList(model, MV1GetMeshTList(model, mesh, t), material);
+			}
+		}
 	}
 
 	void RenderQueue::DrawTriangleList(int model, int triangleList, const Material& material) const

@@ -139,6 +139,13 @@ namespace sk
 		queue_->Add(modelHandle, frameIndex, material);
 	}
 
+
+	void Renderer::SubmitExcluding(int modelHandle, const std::vector<int>& excludeFrames,
+		const Material& material)
+	{
+		queue_->Add(modelHandle, -1, material, excludeFrames);
+	}
+
 	void Renderer::EndFrame(void)
 	{
 		// 登録されたものをシーン用スクリーンに描く

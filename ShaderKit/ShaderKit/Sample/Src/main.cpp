@@ -52,6 +52,35 @@ int AnimIndexInFile(int animModel)
 	return (MV1GetAnimNum(animModel) > 1) ? 1 : 0;
 }
 
+
+// メッシュを持つフレームと、そのメッシュのマテリアル名を printfDx で出す（6-1 の調査用）
+void PrintMeshFrames(const char* name, int model)
+{
+	int frameNum = MV1GetFrameNum(model);
+	printfDx("%s：フレーム %d 個（メッシュを持つものだけ表示）\n", name, frameNum);
+
+	for (int i = 0; i < frameNum; i++)
+	{
+		int meshNum = MV1GetFrameMeshNum(model, i);
+		if (meshNum == 0)
+		{
+			continue;
+		}
+
+		int parent = MV1GetFrameParent(model, i);
+		printfDx("  フレーム[%d] %s  親：%s\n", i, MV1GetFrameName(model, i),
+			(parent >= 0) ? MV1GetFrameName(model, parent) : "なし");
+
+		for (int m = 0; m < meshNum; m++)
+		{
+			int mesh = MV1GetFrameMesh(model, i, m);
+			int material = MV1GetMeshMaterial(model, mesh);
+			printfDx("    メッシュ[%d] マテリアル[%d] %s\n", mesh, material,
+				MV1GetMaterialName(model, material));
+		}
+	}
+}
+
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 {
 	// ウィンドウ設定
@@ -133,10 +162,24 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	bool useShaderKit = true;
 	bool prevKey3 = false;
 	bool prevKey4 = false;
-	printfDx("\n\n\n\n");   // 左上の文字と重ならないように下げる
-	PrintVertexTypes("Moon", moonA);
-	PrintVertexTypes("Player", player);
 
+	printfDx("\n\n\n\n");   // 左上の文字と重ならないように下げる
+	PrintMeshFrames("Player", player);
+
+	// 剣と盾のフレーム（名前から番号を調べる）
+	int swordFrame = MV1SearchFrame(player, "Paladin_J_Nordstrom_Sword");
+	int shieldFrame = MV1SearchFrame(player, "Paladin_J_Nordstrom_Shield");
+	bool showShield = true;
+	bool prevKey5 = false;
+
+	// 5キー：盾を隠す（DxLib の非表示が効くかの確認）
+	bool key5 = CheckHitKey(KEY_INPUT_5) != 0;
+	if (key5 && !prevKey5)
+	{
+		showShield = !showShield;
+		MV1SetFrameVisible(player, shieldFrame, showShield ? TRUE : FALSE);
+	}
+	prevKey5 = key5;
 	// マテリアル
 	sk::Material& whiteMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
 	sk::Material& redMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
@@ -210,7 +253,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 		if (useShaderKit)
 		{
-			renderer.Submit(player, playerMat);
+			// 体は剣を除いて描き、剣は別のマテリアル（今は仮に赤）で描く
+			renderer.SubmitExcluding(player, { swordFrame }, playerMat);
+			renderer.Submit(player, swordFrame, redMat);
 		}
 		else
 		{
@@ -226,6 +271,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		DrawFormatString(10, 50, GetColor(255, 255, 0), "[3] アニメ：%s  [4] 描き方：%s",
 			ANIM_NAMES[animIndex],
 			useShaderKit ? "ShaderKit" : "DxLib標準");
+		DrawFormatString(10, 70, GetColor(255, 255, 0), "[5] 盾：%s",
+			showShield ? "表示" : "非表示");
 		ScreenFlip();
 	}
 

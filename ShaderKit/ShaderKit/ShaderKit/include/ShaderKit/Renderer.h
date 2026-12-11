@@ -59,6 +59,11 @@ namespace sk
 		// 描画の登録（モデルの一部のフレームだけ）
 		void Submit(int modelHandle, int frameIndex, const Material& material);
 
+		// 描画の登録（モデル全体から、指定したフレームを除く）
+		// 例：体は剣のフレームを除いて描き、剣は別のマテリアルで Submit する
+		void SubmitExcluding(int modelHandle, const std::vector<int>& excludeFrames,
+			const Material& material);
+
 		// フレームの終わり：登録されたものを描いて、画面に写す
 		void EndFrame(void);
 

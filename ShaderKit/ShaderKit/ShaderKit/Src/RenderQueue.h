@@ -9,10 +9,11 @@ namespace sk
 	// 登録された描画1回分
 	struct DrawItem
 	{
-		int model;                 // モデルハンドル
-		int frame;                 // フレーム番号（-1 ならモデル全体）
-		const Material* material;  // 使うマテリアル
-		float distSq;              // カメラからの距離の2乗（半透明の並べ替え用）
+		int model;                       // モデルハンドル
+		int frame;                       // フレーム番号（-1 ならモデル全体）
+		const Material* material;        // 使うマテリアル
+		float distSq;                    // カメラからの距離の2乗（半透明の並べ替え用）
+		std::vector<int> excludeFrames;  // モデル全体のとき、描かないフレーム
 	};
 
 	// Submit されたものを溜めて、決まった順番で描く
@@ -21,7 +22,8 @@ namespace sk
 	public:
 
 		// 登録（マテリアルの描画パスを見て振り分ける）
-		void Add(int model, int frame, const Material& material);
+		void Add(int model, int frame, const Material& material,
+			const std::vector<int>& excludeFrames = {});
 
 		// 不透明 → 半透明（遠い順）の順に描く
 		void Execute(const Float3& cameraPos);
@@ -32,6 +34,9 @@ namespace sk
 	private:
 
 		void Draw(const DrawItem& item) const;
+
+		// フレーム1つ分を描く（非表示のフレーム・メッシュは飛ばす）
+		void DrawFrame(int model, int frame, const Material& material) const;
 
 		// トライアングルリスト1つを、その形式に合う VS で描く
 		void DrawTriangleList(int model, int triangleList, const Material& material) const;
