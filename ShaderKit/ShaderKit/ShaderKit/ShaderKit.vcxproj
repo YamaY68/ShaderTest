@@ -131,6 +131,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Src\ScreenUtil.cpp" />
     <ClCompile Include="Src\ConstantBuffer.cpp" />
     <ClCompile Include="Src\Material.cpp" />
     <ClCompile Include="Src\Renderer.cpp" />
@@ -146,6 +147,7 @@
     <ClInclude Include="include\ShaderKit\ShaderCache.h" />
     <ClInclude Include="include\ShaderKit\ShaderKit.h" />
     <ClInclude Include="include\ShaderKit\Types.h" />
+    <ClInclude Include="Src\ScreenUtil.h" />
     <ClInclude Include="shaders\SlotConfig.h" />
     <ClInclude Include="Src\RenderQueue.h" />
   </ItemGroup>

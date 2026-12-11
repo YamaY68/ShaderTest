@@ -3,6 +3,7 @@
 #include <ShaderKit/ShaderCache.h>
 #include <ShaderKit/ConstantBuffer.h>
 #include "RenderQueue.h"
+#include "ScreenUtil.h"
 #include "../shaders/SlotConfig.h"
 
 namespace sk
@@ -18,18 +19,6 @@ namespace sk
 			Float4 ambient;      // rgb：環境光の色
 		};
 		static_assert(sizeof(FrameData) % 16 == 0, "FrameData は16バイトの倍数にしてください");
-
-		// 描き先を切り替える（SetDrawScreen でリセットされるカメラを保つ）
-		void SetDrawScreenKeepCamera(int screen)
-		{
-			MATRIX view = GetCameraViewMatrix();
-			MATRIX proj = GetCameraProjectionMatrix();
-
-			SetDrawScreen(screen);
-
-			SetCameraViewMatrix(view);
-			SetupCamera_ProjectionMatrix(proj);
-		}
 	}
 
 	Renderer::Renderer(void)
