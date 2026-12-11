@@ -42,6 +42,9 @@
     <ClCompile Include="Src\PostEffectChain.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Blur.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\ShaderKit\ShaderKit.h">
@@ -80,6 +83,9 @@
     <ClInclude Include="include\ShaderKit\PostEffectChain.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Blur.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="shaders\Frame.hlsli" />
@@ -98,5 +104,6 @@
     <FxCompile Include="shaders\StdModelVS_N8F.hlsl" />
     <FxCompile Include="shaders\EmissivePS.hlsl" />
     <FxCompile Include="shaders\EmissiveAdd.hlsl" />
+    <FxCompile Include="shaders\BlurPS.hlsl" />
   </ItemGroup>
 </Project>

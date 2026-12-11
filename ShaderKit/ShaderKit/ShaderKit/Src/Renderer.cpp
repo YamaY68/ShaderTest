@@ -6,7 +6,7 @@
 #include "RenderQueue.h"
 #include "ScreenUtil.h"
 #include "../shaders/SlotConfig.h"
-
+#include "Blur.h"
 namespace sk
 {
 	namespace
@@ -54,15 +54,7 @@ namespace sk
 		}
 
 		// 光る量を書くスクリーン（強さが 1 を超えてもよいように 16bit の小数にする）
-		SetDrawValidFloatTypeGraphCreateFlag(TRUE);
-		SetCreateDrawValidGraphChannelNum(4);
-		SetCreateGraphChannelBitDepth(16);
-		emissiveScreen_ = MakeScreen(desc_.screenWidth, desc_.screenHeight, FALSE);
-
-		// 設定を元に戻す（戻さないと、この後に作るスクリーンも小数になる）
-		SetDrawValidFloatTypeGraphCreateFlag(FALSE);
-		SetCreateDrawValidGraphChannelNum(0);
-		SetCreateGraphChannelBitDepth(0);
+		emissiveScreen_ = MakeFloatScreen(desc_.screenWidth, desc_.screenHeight);
 
 		if (emissiveScreen_ == -1)
 		{
@@ -82,6 +74,14 @@ namespace sk
 		// ポストエフェクト
 		postEffects_ = std::make_unique<PostEffectChain>(*shaders_);
 		if (!postEffects_->Init(desc_.screenWidth, desc_.screenHeight))
+		{
+			Shutdown();
+			return false;
+		}
+
+		// 光る量をぼかすもの（ブルーム用）
+		blur_ = std::make_unique<Blur>(*shaders_);
+		if (!blur_->Init(desc_.screenWidth, desc_.screenHeight))
 		{
 			Shutdown();
 			return false;
@@ -108,6 +108,7 @@ namespace sk
 
 		// 登録を消してから、Material → 定数バッファ → シェーダーの順に解放
 		postEffects_.reset();   // スクリーンとシェーダーを使っているので先に消す
+		blur_.reset();
 		queue_.reset();
 		materials_.clear();
 		frameCB_.reset();
@@ -198,13 +199,20 @@ namespace sk
 		// 1番の書き先を外す（付けたままだと、テクスチャとして読めない）
 		SetRenderTargetToShader(1, -1);
 
-		// ポストエフェクトをかける（なければ sceneScreen_ のまま）
-		int result = postEffects_->Execute(sceneScreen_, emissiveScreen_);
+		// 光る量をぼかす（ブルーム用）
+		int glow = blur_->Execute(emissiveScreen_);
+
+		// ポストエフェクトをかける（t1 にはぼかした光を渡す。なければ sceneScreen_ のまま）
+		int result = postEffects_->Execute(sceneScreen_, glow);
 
 		// 確認用の表示なら、写すものを差しかえる
 		if (debugView_ == DebugView::Emissive)
 		{
 			result = emissiveScreen_;
+		}
+		else if (debugView_ == DebugView::Glow)
+		{
+			result = glow;
 		}
 
 		// 画面に写す

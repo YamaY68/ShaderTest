@@ -75,4 +75,20 @@ namespace sk
 		SetUseTextureToShader(0, -1);
 		SetUsePixelShader(-1);
 	}
+
+	int MakeFloatScreen(int width, int height)
+	{
+		SetDrawValidFloatTypeGraphCreateFlag(TRUE);
+		SetCreateDrawValidGraphChannelNum(4);
+		SetCreateGraphChannelBitDepth(16);
+
+		int screen = MakeScreen(width, height, FALSE);
+
+		// 設定を元に戻す（戻さないと、この後に作るスクリーンも小数になる）
+		SetDrawValidFloatTypeGraphCreateFlag(FALSE);
+		SetCreateDrawValidGraphChannelNum(0);
+		SetCreateGraphChannelBitDepth(0);
+
+		return screen;
+	}
 }

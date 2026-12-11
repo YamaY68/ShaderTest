@@ -12,7 +12,7 @@ namespace sk
 	class ConstantBufferBase;
 	class RenderQueue;
 	class PostEffectChain;
-
+	class Blur;
 	// 初期化の設定
 	struct RendererDesc
 	{
@@ -26,6 +26,7 @@ namespace sk
 	{
 		None,       // ふつうの絵（ポストエフェクト後）
 		Emissive,   // 光る量の画面
+		Glow,       // 光る量をぼかしたもの
 	};
 
 	// 描画全体の窓口
@@ -89,6 +90,7 @@ namespace sk
 		std::unique_ptr<ConstantBufferBase> frameCB_;
 		std::unique_ptr<RenderQueue> queue_;
 		std::unique_ptr<PostEffectChain> postEffects_;
+		std::unique_ptr<Blur> blur_;   // 光る量をぼかす（ブルーム用）
 		std::vector<std::unique_ptr<Material>> materials_;
 
 		int sceneScreen_;   // シーンを描くスクリーン

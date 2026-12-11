@@ -76,8 +76,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	sk::PostEffect& vignette = renderer.PostEffects().Add("Vignette.cso");	// ポストエフェクト（登録順にかかる：光を足す → モノクロ → ビネット）
 	sk::PostEffect& emissiveAdd = renderer.PostEffects().Add("EmissiveAdd.cso");
 	vignette.SetParams(VignetteParams{ 0.8f, 0.4f, 0.6f, 0.0f });
-	emissiveAdd.SetParams(EmissiveAddParams{ 1.0f, { 0.0f, 0.0f, 0.0f } });
-	// 最初は両方オフ
+	emissiveAdd.SetParams(EmissiveAddParams{ 2.0f, { 0.0f, 0.0f, 0.0f } });   // ぼかすと薄くなるので強めに	// 最初は両方オフ
 	monotone.SetEnabled(false);
 	vignette.SetEnabled(false);
 	emissiveAdd.SetEnabled(false);
@@ -204,8 +203,20 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		bool key6 = CheckHitKey(KEY_INPUT_6) != 0;
 		if (key6 && !prevKey6)
 		{
-			bool isEmissive = (renderer.GetDebugView() == sk::DebugView::Emissive);
-			renderer.SetDebugView(isEmissive ? sk::DebugView::None : sk::DebugView::Emissive);
+			// ふつう → 光る量 → ぼかした光 → ふつう …
+			sk::DebugView view = renderer.GetDebugView();
+			if (view == sk::DebugView::None)
+			{
+				renderer.SetDebugView(sk::DebugView::Emissive);
+			}
+			else if (view == sk::DebugView::Emissive)
+			{
+				renderer.SetDebugView(sk::DebugView::Glow);
+			}
+			else
+			{
+				renderer.SetDebugView(sk::DebugView::None);
+			}
 		}
 		prevKey6 = key6;
 
@@ -252,10 +263,17 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		DrawFormatString(10, 50, GetColor(255, 255, 0), "[3] アニメ：%s  [4] 描き方：%s",
 			ANIM_NAMES[animIndex],
 			useShaderKit ? "ShaderKit" : "DxLib標準");
+		const char* viewName = "ふつう";
+		if (renderer.GetDebugView() == sk::DebugView::Emissive)
+		{
+			viewName = "光る量";
+		}
+		else if (renderer.GetDebugView() == sk::DebugView::Glow)
+		{
+			viewName = "ぼかした光";
+		}
 		DrawFormatString(10, 70, GetColor(255, 255, 0), "[5] 盾：%s  [6] 表示：%s",
-			showShield ? "表示" : "非表示",
-			(renderer.GetDebugView() == sk::DebugView::Emissive) ? "光る量" : "ふつう");
-		DrawFormatString(10, 90, GetColor(255, 255, 0), "[7] 光を足す：%s",
+			showShield ? "表示" : "非表示", viewName);		DrawFormatString(10, 90, GetColor(255, 255, 0), "[7] 光を足す：%s",
 			emissiveAdd.IsEnabled() ? "ON" : "OFF");
 		ScreenFlip();
 	}

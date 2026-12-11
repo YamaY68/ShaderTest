@@ -13,4 +13,8 @@ namespace sk
 	// ※描き先は先に SetDrawScreenKeepCamera で決めておく
 	// ※シェーダー用の定数バッファは、呼ぶ前にセットしておく
 	void DrawFullscreenQuad(int pixelShader, int srcGraph, int width, int height);
+
+	// 16bit の小数のスクリーンを作る（1 を超える明るさも残せる）
+	// 失敗したら -1
+	int MakeFloatScreen(int width, int height);
 }
