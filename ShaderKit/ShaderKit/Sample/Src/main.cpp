@@ -16,6 +16,11 @@ struct VignetteParams
 	float pad;        // 16バイトにそろえるため
 };
 
+// EmissivePS.hlsl の cbMaterial と同じ並び
+struct EmissiveParams
+{
+	FLOAT4 emissive;   // rgb：光る色、a：強さ
+};
 
 // 頂点の形式を名前にする（5-1 の調査用）
 const char* VertexTypeName(int type)
@@ -86,7 +91,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// ウィンドウ設定
 	ChangeWindowMode(TRUE);
 	SetGraphMode(1280, 720, 32);
-	SetBackgroundColor(64, 96, 128);  
+	SetBackgroundColor(64, 96, 128);
 
 	if (DxLib_Init() == -1)
 	{
@@ -129,6 +134,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// キーを押した瞬間だけ切り替えるため、前のフレームの状態を持っておく
 	bool prevKey1 = false;
 	bool prevKey2 = false;
+
 	// モデル読み込み（3つ）
 	int moonA = MV1LoadModel("Data/Model/Moon/Moon.mv1");
 	int moonB = MV1DuplicateModel(moonA);
@@ -137,7 +143,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	MV1SetPosition(moonB, VGet(150.0f, 0.0f, 0.0f));
 	MV1SetPosition(moonC, VGet(0.0f, 0.0f, -150.0f));   // 2つの間の手前
 
-	// Player（手前に置いて、こちらを向かせる）
+	// Player（手前に置く）
 	int player = MV1LoadModel("Data/Model/Player/Player.mv1");
 	MV1SetPosition(player, VGet(0.0f, -100.0f, -300.0f));
 
@@ -163,23 +169,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	bool prevKey3 = false;
 	bool prevKey4 = false;
 
-	printfDx("\n\n\n\n");   // 左上の文字と重ならないように下げる
+	printfDx("\n\n\n\n\n");   // 左上の文字と重ならないように下げる
 	PrintMeshFrames("Player", player);
 
-	// 剣と盾のフレーム（名前から番号を調べる）
-	int swordFrame = MV1SearchFrame(player, "Paladin_J_Nordstrom_Sword");
-	int shieldFrame = MV1SearchFrame(player, "Paladin_J_Nordstrom_Shield");
+	// 剣と盾のフレーム
+	// このモデルは、フレームの名前と中身がずれている（6-2 で確認）ので、中身から決めた番号を使う
+	int swordFrame = 72;
+	int shieldFrame = 71;
+	// 5キー：盾を隠す（DxLib の非表示が効くかの確認）
 	bool showShield = true;
 	bool prevKey5 = false;
 
-	// 5キー：盾を隠す（DxLib の非表示が効くかの確認）
-	bool key5 = CheckHitKey(KEY_INPUT_5) != 0;
-	if (key5 && !prevKey5)
-	{
-		showShield = !showShield;
-		MV1SetFrameVisible(player, shieldFrame, showShield ? TRUE : FALSE);
-	}
-	prevKey5 = key5;
+
 	// マテリアル
 	sk::Material& whiteMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
 	sk::Material& redMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
@@ -193,6 +194,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	sk::Material& playerMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
 	playerMat.SetPSParams(LitParams{ { 1.0f, 1.0f, 1.0f, 1.0f } });
+
+	// 剣用：水色に光る
+	sk::Material& glowMat = renderer.CreateMaterial("StdModelVS", "EmissivePS.cso");
+	glowMat.SetPSParams(EmissiveParams{ { 0.5f, 0.9f, 1.0f, 1.0f } });
 
 	// カメラ
 	VECTOR cameraPos = VGet(0.0f, 0.0f, -500.0f);
@@ -236,6 +241,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKey4 = key4;
 
+		// 5キー：盾を隠す（DxLib の非表示が効くかの確認）
+		bool key5 = CheckHitKey(KEY_INPUT_5) != 0;
+		if (key5 && !prevKey5)
+		{
+			showShield = !showShield;
+			MV1SetFrameVisible(player, shieldFrame, showShield ? TRUE : FALSE);
+		}
+		prevKey5 = key5;
+
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -246,6 +260,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		MV1SetAttachAnimTime(player, attachNo, animTime);
 
 		renderer.BeginFrame({ cameraPos.x, cameraPos.y, cameraPos.z });
+
 		// わざと半透明を先に登録（それでも最後に描かれるはず）
 		renderer.Submit(moonC, glassMat);
 		renderer.Submit(moonA, whiteMat);
@@ -253,9 +268,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 		if (useShaderKit)
 		{
-			// 体は剣を除いて描き、剣は別のマテリアル（今は仮に赤）で描く
+			// 体は剣を除いて描き、剣は光るマテリアルで描く
 			renderer.SubmitExcluding(player, { swordFrame }, playerMat);
-			renderer.Submit(player, swordFrame, redMat);
+			renderer.Submit(player, swordFrame, glowMat);
 		}
 		else
 		{
@@ -273,6 +288,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			useShaderKit ? "ShaderKit" : "DxLib標準");
 		DrawFormatString(10, 70, GetColor(255, 255, 0), "[5] 盾：%s",
 			showShield ? "表示" : "非表示");
+
 		ScreenFlip();
 	}
 
