@@ -33,6 +33,9 @@ namespace sk
 
 		void Draw(const DrawItem& item) const;
 
+		// トライアングルリスト1つを、その形式に合う VS で描く
+		void DrawTriangleList(int model, int triangleList, const Material& material) const;
+
 		std::vector<DrawItem> opaque_;
 		std::vector<DrawItem> transparent_;
 	};

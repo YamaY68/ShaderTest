@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include <string>
 #include <vector>
 #include <map>
@@ -9,54 +9,59 @@ namespace sk
 {
 	class ShaderCache;
 
-	// ‚Ç‚Ì’iŠK‚Å•`‚­‚©
+	// ã©ã®æ®µéšã§æãã‹
 	enum class RenderPass
 	{
-		Opaque,        // •s“§–¾iæ‚É•`‚­j
-		Transparent,   // ”¼“§–¾iŒã‚©‚çA‰œ‚©‚ç‡‚É•`‚­j
+		Opaque,        // ä¸é€æ˜ï¼ˆå…ˆã«æãï¼‰
+		Transparent,   // åŠé€æ˜ï¼ˆå¾Œã‹ã‚‰ã€å¥¥ã‹ã‚‰é †ã«æãï¼‰
 	};
 
-	// ƒVƒF[ƒ_[{ƒpƒ‰ƒ[ƒ^{ƒeƒNƒXƒ`ƒƒ{•`‚«•û
+	// ã‚·ã‚§ãƒ¼ãƒ€ãƒ¼ï¼‹ãƒ‘ãƒ©ãƒ¡ãƒ¼ã‚¿ï¼‹ãƒ†ã‚¯ã‚¹ãƒãƒ£ï¼‹æãæ–¹
 	class Material
 	{
 	public:
 
+		// vsNameï¼šæ‹¡å¼µå­ãªã—ã® VS ã®åå‰ï¼ˆä¾‹ "StdModelVS"ï¼‰
+		//         é ‚ç‚¹ã®å½¢å¼ã”ã¨ã® .csoï¼ˆStdModelVS_1F.cso ã€œ StdModelVS_N8F.csoï¼‰ã‚’å…¨éƒ¨èª­ã‚€
 		Material(ShaderCache& shaders,
-			const std::string& vsFile, const std::string& psFile,
+			const std::string& vsName, const std::string& psFile,
 			RenderPass pass = RenderPass::Opaque);
 		~Material(void);
 
-		// ’è”ƒoƒbƒtƒ@‚ğ‚Á‚Ä‚¢‚é‚Ì‚ÅƒRƒs[‹Ö~
+		// å®šæ•°ãƒãƒƒãƒ•ã‚¡ã‚’æŒã£ã¦ã„ã‚‹ã®ã§ã‚³ãƒ”ãƒ¼ç¦æ­¢
 		Material(const Material&) = delete;
 		Material& operator=(const Material&) = delete;
 
-		// ƒsƒNƒZƒ‹ƒVƒF[ƒ_[—pƒpƒ‰ƒ[ƒ^iHLSL ‚Ì cbMaterial ‚Æ“¯‚¶•À‚Ñ‚Ì\‘¢‘Ìj
+		// ãƒ”ã‚¯ã‚»ãƒ«ã‚·ã‚§ãƒ¼ãƒ€ãƒ¼ç”¨ãƒ‘ãƒ©ãƒ¡ãƒ¼ã‚¿ï¼ˆHLSL ã® cbMaterial ã¨åŒã˜ä¸¦ã³ã®æ§‹é€ ä½“ï¼‰
 		template <typename T>
 		void SetPSParams(const T& params)
 		{
 			static_assert(sizeof(T) % 16 == 0,
-				"ƒpƒ‰ƒ[ƒ^‚Ì\‘¢‘Ì‚Í16ƒoƒCƒg‚Ì”{”‚É‚µ‚Ä‚­‚¾‚³‚¢");
+				"ãƒ‘ãƒ©ãƒ¡ãƒ¼ã‚¿ã®æ§‹é€ ä½“ã¯16ãƒã‚¤ãƒˆã®å€æ•°ã«ã—ã¦ãã ã•ã„");
 			SetParamsRaw(psParams_, psCB_, &params, sizeof(T));
 		}
 
-		// ’¸“_ƒVƒF[ƒ_[—pƒpƒ‰ƒ[ƒ^
+		// é ‚ç‚¹ã‚·ã‚§ãƒ¼ãƒ€ãƒ¼ç”¨ãƒ‘ãƒ©ãƒ¡ãƒ¼ã‚¿
 		template <typename T>
 		void SetVSParams(const T& params)
 		{
 			static_assert(sizeof(T) % 16 == 0,
-				"ƒpƒ‰ƒ[ƒ^‚Ì\‘¢‘Ì‚Í16ƒoƒCƒg‚Ì”{”‚É‚µ‚Ä‚­‚¾‚³‚¢");
+				"ãƒ‘ãƒ©ãƒ¡ãƒ¼ã‚¿ã®æ§‹é€ ä½“ã¯16ãƒã‚¤ãƒˆã®å€æ•°ã«ã—ã¦ãã ã•ã„");
 			SetParamsRaw(vsParams_, vsCB_, &params, sizeof(T));
 		}
 
-		// ’Ç‰Á‚ÌƒeƒNƒXƒ`ƒƒislotFregister(tN) ‚Ì Nj
+		// è¿½åŠ ã®ãƒ†ã‚¯ã‚¹ãƒãƒ£ï¼ˆslotï¼šregister(tN) ã® Nï¼‰
 		void SetTexture(int slot, int graphHandle);
 
-		// ƒuƒŒƒ“ƒhƒ‚[ƒhiDX_BLENDMODE_ADD ‚È‚ÇB-1 ‚È‚ç•ÏX‚µ‚È‚¢j
+		// ãƒ–ãƒ¬ãƒ³ãƒ‰ãƒ¢ãƒ¼ãƒ‰ï¼ˆDX_BLENDMODE_ADD ãªã©ã€‚-1 ãªã‚‰å¤‰æ›´ã—ãªã„ï¼‰
 		void SetBlendMode(int blendMode);
 
 		RenderPass GetPass(void) const;
 
-		// •`‚­‘O‚Ìİ’è‚ÆA•`‚¢‚½Œã‚ÌŒãn––
+		// é ‚ç‚¹ã®å½¢å¼ï¼ˆDxLib ã® DX_MV1_VERTEX_TYPE_...ï¼‰ã«åˆã† VSã€‚ãªã‘ã‚Œã° -1ï¼ˆRenderQueue ãŒå‘¼ã¶ï¼‰
+		int GetVertexShader(int vertexType) const;
+
+		// æãå‰ã®è¨­å®šã¨ã€æã„ãŸå¾Œã®å¾Œå§‹æœ«
 		void Apply(void) const;
 		void Unapply(void) const;
 
@@ -66,7 +71,8 @@ namespace sk
 			std::unique_ptr<ConstantBufferBase>& cb,
 			const void* data, std::size_t size);
 
-		int vs_;
+		static constexpr int NUM_VERTEX_TYPE = 6;
+		int vs_[NUM_VERTEX_TYPE];   // é ‚ç‚¹ã®å½¢å¼ã”ã¨ã® VSï¼ˆä¸¦ã³ã¯ Material.cpp ã® VS_SUFFIX ã¨åŒã˜ï¼‰
 		int ps_;
 		RenderPass pass_;
 		int blendMode_;
@@ -76,6 +82,6 @@ namespace sk
 		std::unique_ptr<ConstantBufferBase> vsCB_;
 		std::unique_ptr<ConstantBufferBase> psCB_;
 
-		std::map<int, int> textures_;   // ƒXƒƒbƒg ¨ ‰æ‘œƒnƒ“ƒhƒ‹
+		std::map<int, int> textures_;   // ã‚¹ãƒ­ãƒƒãƒˆ â†’ ç”»åƒãƒãƒ³ãƒ‰ãƒ«
 	};
 }

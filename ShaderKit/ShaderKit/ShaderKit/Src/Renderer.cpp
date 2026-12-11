@@ -92,10 +92,10 @@ namespace sk
 		initialized_ = false;
 	}
 
-	Material& Renderer::CreateMaterial(const std::string& vsFile, const std::string& psFile,
+	Material& Renderer::CreateMaterial(const std::string& vsName, const std::string& psFile,
 		RenderPass pass)
 	{
-		materials_.emplace_back(std::make_unique<Material>(*shaders_, vsFile, psFile, pass));
+		materials_.emplace_back(std::make_unique<Material>(*shaders_, vsName, psFile, pass));
 		return *materials_.back();
 	}
 

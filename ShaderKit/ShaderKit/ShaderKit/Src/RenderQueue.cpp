@@ -68,13 +68,40 @@ namespace sk
 
 		if (item.frame < 0)
 		{
-			MV1DrawModel(item.model);
+			// モデル全体：トライアングルリストを全部描く
+			int num = MV1GetTriangleListNum(item.model);
+			for (int i = 0; i < num; i++)
+			{
+				DrawTriangleList(item.model, i, *item.material);
+			}
 		}
 		else
 		{
-			MV1DrawFrame(item.model, item.frame);
+			// フレームだけ：フレームのメッシュ → メッシュのトライアングルリスト の順にたどる
+			int meshNum = MV1GetFrameMeshNum(item.model, item.frame);
+			for (int m = 0; m < meshNum; m++)
+			{
+				int mesh = MV1GetFrameMesh(item.model, item.frame, m);
+				int tlNum = MV1GetMeshTListNum(item.model, mesh);
+				for (int t = 0; t < tlNum; t++)
+				{
+					DrawTriangleList(item.model, MV1GetMeshTList(item.model, mesh, t), *item.material);
+				}
+			}
 		}
 
 		item.material->Unapply();
+	}
+
+	void RenderQueue::DrawTriangleList(int model, int triangleList, const Material& material) const
+	{
+		int vs = material.GetVertexShader(MV1GetTriangleListVertexType(model, triangleList));
+		if (vs == -1)
+		{
+			return;   // この形式の VS がない
+		}
+
+		SetUseVertexShader(vs);
+		MV1DrawTriangleList(model, triangleList);
 	}
 }

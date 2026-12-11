@@ -6,14 +6,42 @@
 
 namespace sk
 {
+	namespace
+	{
+		// 形式ごとの .cso の名前の後ろに付ける文字
+		const char* const VS_SUFFIX[] = { "_1F", "_4F", "_8F", "_N1F", "_N4F", "_N8F" };
+
+		// DxLib の頂点の形式 → VS_SUFFIX の何番目か（対応しない形式は -1）
+		int VertexTypeToIndex(int vertexType)
+		{
+			switch (vertexType)
+			{
+			case DX_MV1_VERTEX_TYPE_1FRAME:      return 0;
+			case DX_MV1_VERTEX_TYPE_4FRAME:      return 1;
+			case DX_MV1_VERTEX_TYPE_8FRAME:      return 2;
+			case DX_MV1_VERTEX_TYPE_NMAP_1FRAME: return 3;
+			case DX_MV1_VERTEX_TYPE_NMAP_4FRAME: return 4;
+			case DX_MV1_VERTEX_TYPE_NMAP_8FRAME: return 5;
+			default:                             return -1;
+			}
+		}
+	}
+
 	Material::Material(ShaderCache& shaders,
-		const std::string& vsFile, const std::string& psFile,
+		const std::string& vsName, const std::string& psFile,
 		RenderPass pass)
-		: vs_(shaders.LoadVS(vsFile)),
-		ps_(shaders.LoadPS(psFile)),
+		: ps_(shaders.LoadPS(psFile)),
 		pass_(pass),
 		blendMode_(-1)
 	{
+		static_assert(sizeof(VS_SUFFIX) / sizeof(VS_SUFFIX[0]) == NUM_VERTEX_TYPE,
+			"VS_SUFFIX の数と NUM_VERTEX_TYPE をそろえてください");
+
+		// 形式ごとの VS を全部読む（例 StdModelVS_1F.cso）
+		for (int i = 0; i < NUM_VERTEX_TYPE; i++)
+		{
+			vs_[i] = shaders.LoadVS(vsName + VS_SUFFIX[i] + ".cso");
+		}
 	}
 
 	Material::~Material(void)
@@ -35,11 +63,20 @@ namespace sk
 		return pass_;
 	}
 
+	int Material::GetVertexShader(int vertexType) const
+	{
+		int index = VertexTypeToIndex(vertexType);
+		if (index < 0)
+		{
+			return -1;
+		}
+		return vs_[index];
+	}
+
 	void Material::Apply(void) const
 	{
-		// 自作シェーダーを使う
+		// 自作シェーダーを使う（VS は形式ごとに RenderQueue がセットする）
 		MV1SetUseOrigShader(TRUE);
-		SetUseVertexShader(vs_);
 		SetUsePixelShader(ps_);
 
 		// パラメータを送る

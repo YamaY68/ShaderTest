@@ -39,8 +39,8 @@ namespace sk
 		// DxLib_End の前に呼ぶ（持っているものを全部解放する）
 		void Shutdown(void);
 
-		// マテリアルを作る（Renderer が持ち続ける）
-		Material& CreateMaterial(const std::string& vsFile, const std::string& psFile,
+		// vsName は拡張子なし（例 "StdModelVS"）。頂点の形式ごとの VS は自動で選ばれる
+		Material& CreateMaterial(const std::string& vsName, const std::string& psFile,
 			RenderPass pass = RenderPass::Opaque);
 
 		// ライトの設定（書き換えると次の BeginFrame から反映）

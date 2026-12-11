@@ -109,9 +109,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	PrintVertexTypes("Player", player);
 
 	// マテリアル
-	sk::Material& whiteMat = renderer.CreateMaterial("StdModelVS.cso", "LitPS.cso");
-	sk::Material& redMat = renderer.CreateMaterial("StdModelVS.cso", "LitPS.cso");
-	sk::Material& glassMat = renderer.CreateMaterial("StdModelVS.cso", "LitPS.cso",
+	sk::Material& whiteMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
+	sk::Material& redMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
+	sk::Material& glassMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso",
 		sk::RenderPass::Transparent);
 
 	whiteMat.SetPSParams(LitParams{ { 1.0f, 1.0f, 1.0f, 1.0f } });
