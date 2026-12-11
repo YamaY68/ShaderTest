@@ -123,6 +123,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	// 7キー：光る量を足す
 	bool prevKey7 = false;
+	// 8・9キー：ブルームの広がりを変える
+	bool prevKey8 = false;
+	bool prevKey9 = false;
 	// マテリアル
 	sk::Material& whiteMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
 	sk::Material& redMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
@@ -221,6 +224,21 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKey7 = key7;
 
+		// 8キー：広がりを小さく、9キー：大きく（0.5 ずつ。0.5～8.0）
+		bool key8 = CheckHitKey(KEY_INPUT_8) != 0;
+		bool key9 = CheckHitKey(KEY_INPUT_9) != 0;
+		float& spread = renderer.Bloom().spread;
+		if (key8 && !prevKey8 && spread > 0.5f)
+		{
+			spread -= 0.5f;
+		}
+		if (key9 && !prevKey9 && spread < 8.0f)
+		{
+			spread += 0.5f;
+		}
+		prevKey8 = key8;
+		prevKey9 = key9;
+
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -268,8 +286,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		DrawFormatString(10, 70, GetColor(255, 255, 0), "[5] 盾：%s  [6] 表示：%s",
 			showShield ? "表示" : "非表示", viewName);
-		DrawFormatString(10, 90, GetColor(255, 255, 0), "[7] ブルーム：%s",
-			renderer.Bloom().enabled ? "ON" : "OFF");
+		DrawFormatString(10, 90, GetColor(255, 255, 0), "[7] ブルーム：%s  [8][9] 広がり：%.1f",
+			renderer.Bloom().enabled ? "ON" : "OFF", renderer.Bloom().spread);
 		ScreenFlip();
 	}
 

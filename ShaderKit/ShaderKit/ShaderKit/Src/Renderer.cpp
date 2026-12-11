@@ -236,7 +236,7 @@ namespace sk
 		int glow = -1;
 		if (bloom_.enabled || debugView_ == DebugView::Glow)
 		{
-			glow = blur_->Execute(emissiveScreen_);
+			glow = blur_->Execute(emissiveScreen_, bloom_.spread);
 		}
 
 		// ブルーム：シーンにぼかした光を足して bloomScreen_ に書く
@@ -245,10 +245,16 @@ namespace sk
 		{
 			bloomAdd_->SetParams(EmissiveAddParams{ bloom_.strength, { 0.0f, 0.0f, 0.0f } });
 
+			// ぼかした光は半分の大きさなので、なめらかに拡大して読む（バイリニア）
+			int prevMode = GetDrawMode();
+			SetDrawMode(DX_DRAWMODE_BILINEAR);
+
 			SetUseTextureToShader(SK_T_EMISSIVE, glow);
 			SetDrawScreenKeepCamera(bloomScreen_);
 			bloomAdd_->Draw(sceneScreen_, desc_.screenWidth, desc_.screenHeight);
 			SetUseTextureToShader(SK_T_EMISSIVE, -1);
+
+			SetDrawMode(prevMode);
 
 			scene = bloomScreen_;
 		}

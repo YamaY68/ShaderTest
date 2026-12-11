@@ -18,12 +18,13 @@ namespace sk
 		Blur(const Blur&) = delete;
 		Blur& operator=(const Blur&) = delete;
 
-		// ぼかし用のスクリーンを作る
+		// ぼかし用のスクリーンを作る（width, height の縦横半分の大きさ）
 		bool Init(int width, int height);
 
-		// srcGraph をぼかした画像を返す
+		// srcGraph をぼかした画像を返す（縦横半分の大きさ。読むときに拡大する）
+		// spread：混ぜる点の間隔（半分の画面でのピクセル）
 		// ※描き先が変わるので、呼んだ後に描き先を決め直すこと
-		int Execute(int srcGraph);
+		int Execute(int srcGraph, float spread);
 
 	private:
 

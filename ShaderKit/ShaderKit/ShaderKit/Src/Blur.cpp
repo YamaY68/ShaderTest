@@ -17,9 +17,6 @@ namespace sk
 			float pad[2];   // 16バイトにそろえるため
 		};
 		static_assert(sizeof(BlurParams) % 16 == 0, "BlurParams は16バイトの倍数にしてください");
-
-		// 混ぜる点の間隔（ピクセル）。大きいほど遠くまでにじむ
-		constexpr float SPREAD = 2.0f;
 	}
 
 	Blur::Blur(ShaderCache& shaders)
@@ -46,8 +43,9 @@ namespace sk
 			return false;
 		}
 
-		width_ = width;
-		height_ = height;
+		// 縦横半分の大きさでぼかす（計算が約 1/4 になり、同じ間隔でも2倍遠くまでにじむ）
+		width_ = (width / 2 > 0) ? width / 2 : 1;
+		height_ = (height / 2 > 0) ? height / 2 : 1;
 		cb_ = std::make_unique<ConstantBufferBase>(sizeof(BlurParams));
 
 		// 1 を超える光もぼかせるように、小数のスクリーンにする
@@ -63,14 +61,20 @@ namespace sk
 		return true;
 	}
 
-	int Blur::Execute(int srcGraph)
+	int Blur::Execute(int srcGraph, float spread)
 	{
-		float stepX = SPREAD / static_cast<float>(width_);
-		float stepY = SPREAD / static_cast<float>(height_);
+		float stepX = spread / static_cast<float>(width_);
+		float stepY = spread / static_cast<float>(height_);
 
-		// 横にぼかす → それを縦にぼかす
+		// 縮めて読むので、なめらかに混ぜる読み方（バイリニア）にする
+		int prevMode = GetDrawMode();
+		SetDrawMode(DX_DRAWMODE_BILINEAR);
+
+		// 横にぼかしながら半分に縮める → それを縦にぼかす
 		Pass(srcGraph, screens_[0], stepX, 0.0f);
 		Pass(screens_[0], screens_[1], 0.0f, stepY);
+
+		SetDrawMode(prevMode);
 
 		return screens_[1];
 	}
