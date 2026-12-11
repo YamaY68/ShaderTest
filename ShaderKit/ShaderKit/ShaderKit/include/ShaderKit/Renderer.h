@@ -21,6 +21,13 @@ namespace sk
 		std::string shaderDir = "Data/Shader/";
 	};
 
+	// 最後に画面に写すもの（確認用）
+	enum class DebugView
+	{
+		None,       // ふつうの絵（ポストエフェクト後）
+		Emissive,   // 光る量の画面
+	};
+
 	// 描画全体の窓口
 	class Renderer
 	{
@@ -48,6 +55,10 @@ namespace sk
 
 		// ポストエフェクトの登録先（登録順にかかる）
 		PostEffectChain& PostEffects(void);
+
+		// 確認用：最後に画面に写すものを選ぶ
+		void SetDebugView(DebugView view);
+		DebugView GetDebugView(void) const;
 
 		// フレームの始まり：描き先をシーン用スクリーンにして、カメラとライトを GPU に送る
 		// ※カメラの設定は BeginFrame より前にしておくこと
@@ -81,6 +92,8 @@ namespace sk
 		std::vector<std::unique_ptr<Material>> materials_;
 
 		int sceneScreen_;   // シーンを描くスクリーン
-		int copyPS_;        // シーンを画面に写すときのシェーダー
+		int copyPS_;           // シーンを画面に写すときのシェーダー
+		int emissiveScreen_;   // 光る量を書くスクリーン（1番の書き先。16bit 小数）
+		DebugView debugView_;  // 最後に画面に写すもの
 	};
 }

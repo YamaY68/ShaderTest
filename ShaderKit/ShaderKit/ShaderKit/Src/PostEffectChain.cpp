@@ -38,7 +38,7 @@ namespace sk
 			screens_[i] = MakeScreen(width_, height_, FALSE);
 			if (screens_[i] == -1)
 			{
-				printfDx("[ShaderKit] ポストエフェクト用スクリーンの作成に失敗?n");
+				printfDx("[ShaderKit] ポストエフェクト用スクリーンの作成に失敗\n");
 				return false;
 			}
 		}

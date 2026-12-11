@@ -23,7 +23,8 @@ namespace sk
 	}
 
 	Renderer::Renderer(void)
-		: initialized_(false), cameraPos_{ 0.0f, 0.0f, 0.0f }, sceneScreen_(-1), copyPS_(-1) {
+		: initialized_(false), cameraPos_{ 0.0f, 0.0f, 0.0f }, sceneScreen_(-1), copyPS_(-1),
+		emissiveScreen_(-1), debugView_(DebugView::None) {
 	}
 
 	Renderer::~Renderer(void)
@@ -47,8 +48,26 @@ namespace sk
 		sceneScreen_ = MakeScreen(desc_.screenWidth, desc_.screenHeight, FALSE);
 		if (sceneScreen_ == -1)
 		{
-			printfDx("[ShaderKit] シーン用スクリーンの作成に失敗?n");
+			printfDx("[ShaderKit] シーン用スクリーンの作成に失敗\n");
 			Shutdown();   // ここまでに作ったものを消す
+			return false;
+		}
+
+		// 光る量を書くスクリーン（強さが 1 を超えてもよいように 16bit の小数にする）
+		SetDrawValidFloatTypeGraphCreateFlag(TRUE);
+		SetCreateDrawValidGraphChannelNum(4);
+		SetCreateGraphChannelBitDepth(16);
+		emissiveScreen_ = MakeScreen(desc_.screenWidth, desc_.screenHeight, FALSE);
+
+		// 設定を元に戻す（戻さないと、この後に作るスクリーンも小数になる）
+		SetDrawValidFloatTypeGraphCreateFlag(FALSE);
+		SetCreateDrawValidGraphChannelNum(0);
+		SetCreateGraphChannelBitDepth(0);
+
+		if (emissiveScreen_ == -1)
+		{
+			printfDx("[ShaderKit] 光る量のスクリーンの作成に失敗\n");
+			Shutdown();
 			return false;
 		}
 
@@ -81,6 +100,12 @@ namespace sk
 			sceneScreen_ = -1;
 		}
 
+		if (emissiveScreen_ != -1)
+		{
+			DeleteGraph(emissiveScreen_);
+			emissiveScreen_ = -1;
+		}
+
 		// 登録を消してから、Material → 定数バッファ → シェーダーの順に解放
 		postEffects_.reset();   // スクリーンとシェーダーを使っているので先に消す
 		queue_.reset();
@@ -109,11 +134,29 @@ namespace sk
 		return *postEffects_;
 	}
 
+	void Renderer::SetDebugView(DebugView view)
+	{
+		debugView_ = view;
+	}
+
+	DebugView Renderer::GetDebugView(void) const
+	{
+		return debugView_;
+	}
+
 	void Renderer::BeginFrame(const Float3& cameraPos)
 	{
+		// 光る量のスクリーンを黒で消す（何も書かれなかった所は「光らない」になる）
+		SetDrawScreenKeepCamera(emissiveScreen_);
+		ClearDrawScreen();
+
 		// 描き先をシーン用スクリーンにして消す
 		SetDrawScreenKeepCamera(sceneScreen_);
 		ClearDrawScreen();
+
+		// 1番の書き先に光る量のスクリーンを付ける（シーンと同時に書けるようになる）
+		// ※SetDrawScreen の後に付ける
+		SetRenderTargetToShader(1, emissiveScreen_);
 
 		// カメラとライトを GPU に送る
 		cameraPos_ = cameraPos;
@@ -152,8 +195,17 @@ namespace sk
 		queue_->Execute(cameraPos_);
 		queue_->Clear();
 
+		// 1番の書き先を外す（付けたままだと、テクスチャとして読めない）
+		SetRenderTargetToShader(1, -1);
+
 		// ポストエフェクトをかける（なければ sceneScreen_ のまま）
 		int result = postEffects_->Execute(sceneScreen_);
+
+		// 確認用の表示なら、写すものを差しかえる
+		if (debugView_ == DebugView::Emissive)
+		{
+			result = emissiveScreen_;
+		}
 
 		// 画面に写す
 		SetDrawScreenKeepCamera(DX_SCREEN_BACK);

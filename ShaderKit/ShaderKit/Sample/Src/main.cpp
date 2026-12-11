@@ -118,6 +118,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// 5キー：盾を隠す（DxLib の非表示が効くかの確認）
 	bool showShield = true;
 	bool prevKey5 = false;
+	// 6キー：光る量の画面を映す（確認用）
+	bool prevKey6 = false;
 
 
 	// マテリアル
@@ -189,6 +191,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKey5 = key5;
 
+		// 6キー：映すものを切り替える
+		bool key6 = CheckHitKey(KEY_INPUT_6) != 0;
+		if (key6 && !prevKey6)
+		{
+			bool isEmissive = (renderer.GetDebugView() == sk::DebugView::Emissive);
+			renderer.SetDebugView(isEmissive ? sk::DebugView::None : sk::DebugView::Emissive);
+		}
+		prevKey6 = key6;
+
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -225,8 +236,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		DrawFormatString(10, 50, GetColor(255, 255, 0), "[3] アニメ：%s  [4] 描き方：%s",
 			ANIM_NAMES[animIndex],
 			useShaderKit ? "ShaderKit" : "DxLib標準");
-		DrawFormatString(10, 70, GetColor(255, 255, 0), "[5] 盾：%s",
-			showShield ? "表示" : "非表示");
+		DrawFormatString(10, 70, GetColor(255, 255, 0), "[5] 盾：%s  [6] 表示：%s",
+			showShield ? "表示" : "非表示",
+			(renderer.GetDebugView() == sk::DebugView::Emissive) ? "光る量" : "ふつう");
 
 		ScreenFlip();
 	}
