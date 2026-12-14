@@ -126,6 +126,8 @@ namespace sk
 		std::vector<PointLight> pointLights_;           // このフレームに登録された点光源
 		bool warnedTooManyLights_;                      // 「多すぎる」の注意を出したか
 		std::unique_ptr<ConstantBufferBase> surfacesCB_;   // 質感の表
+		std::unique_ptr<ConstantBufferBase> shadowCB_;     // 影（光のカメラの行列など）
+		Float4 lightViewProj_[4];                          // シャドウマップを描いたときの光のカメラ（ビュー × 射影）
 		std::vector<Surface> surfaces_;                    // 登録された質感（0番は標準）
 		std::unique_ptr<RenderQueue> queue_;
 		std::vector<std::unique_ptr<Material>> materials_;

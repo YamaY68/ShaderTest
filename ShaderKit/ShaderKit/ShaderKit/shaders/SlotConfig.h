@@ -10,10 +10,12 @@
 #define SK_CB_LIGHTS    5   // 点光源の一覧（ライティングパス用）
 #define SK_CB_SURFACES  6   // 質感の表（ライティングパス・LitPS 用）
 #define SK_CB_SURFACE_ID 8  // 描いているマテリアルの質感の番号（Material が送る）
+#define SK_CB_SHADOW    9   // 影（光のカメラの行列など。ライティングパス用）
 // テクスチャのスロット番号（全画面の処理用。t0 は前の画像）
 #define SK_T_EMISSIVE   1   // ぼかした光（ブルーム・ポストエフェクト用）
 #define SK_T_GB_NORMAL  2   // G-Buffer の法線（ライティングパス用）
 #define SK_T_GB_POSITION 3  // G-Buffer の位置（ライティングパス用）
+#define SK_T_SHADOW_MAP 4   // シャドウマップ（ライティングパス用）
 
 // 点光源の最大数（定数バッファの大きさが決まるので、C++ と HLSL で同じ値を使う）
 #define SK_MAX_POINT_LIGHTS 16

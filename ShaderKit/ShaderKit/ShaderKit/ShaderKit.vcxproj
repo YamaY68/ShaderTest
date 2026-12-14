@@ -176,6 +176,7 @@
     <None Include="shaders\NormalMap.hlsli" />
     <None Include="shaders\PointLights.hlsli" />
     <None Include="shaders\Surface.hlsli" />
+    <None Include="shaders\Shadow.hlsli" />
     <None Include="shaders\StdModelVS_Body.hlsli" />
     <None Include="shaders\SkVertexToPixel.hlsli" />
   </ItemGroup>

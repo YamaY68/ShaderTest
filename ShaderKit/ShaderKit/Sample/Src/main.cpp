@@ -218,6 +218,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	bool playerShiny = true;
 	bool prevKeyK = false;
 
+	// S キー：影のオン・オフ
+	bool prevKeyS = false;
+
 	// 点光源（騎士の周りを回る3つ）
 	constexpr int NUM_POINT_LIGHT = 3;
 	const sk::Float3 POINT_COLORS[NUM_POINT_LIGHT] = {
@@ -351,6 +354,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKeyK = keyK;
 
+		// S キー：影のオン・オフ
+		bool keyS = CheckHitKey(KEY_INPUT_S) != 0;
+		if (keyS && !prevKeyS)
+		{
+			renderer.Shadow().enabled = !renderer.Shadow().enabled;
+		}
+		prevKeyS = keyS;
+
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -420,8 +431,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		DrawFormatString(10, 110, GetColor(255, 255, 0), "[0] 法線マップ：%s  [L] 点光源：%s",
 			renderer.IsNormalMapEnabled() ? "ON" : "OFF",
 			showPointLights ? "ON" : "OFF");
-		DrawFormatString(10, 130, GetColor(255, 255, 0), "[K] 騎士の光沢：%s",
-			playerShiny ? "ON" : "OFF");
+		DrawFormatString(10, 130, GetColor(255, 255, 0), "[K] 騎士の光沢：%s  [S] 影：%s",
+			playerShiny ? "ON" : "OFF",
+			renderer.Shadow().enabled ? "ON" : "OFF");
 
 		ScreenFlip();
 	}

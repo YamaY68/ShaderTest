@@ -1,6 +1,7 @@
 #include "Common/Pixel/PixelShader2DHeader.hlsli"
 #include "Frame.hlsli"
 #include "PointLights.hlsli"
+#include "Shadow.hlsli"
 
 // G-Buffer（Renderer がセットする。t0 は色）
 Texture2D normalTex : register(SK_T(SK_T_GB_NORMAL));
@@ -25,10 +26,11 @@ float4 main(PS_INPUT PSInput) : SV_TARGET0
     // w は「質感の番号 + 1」
     float4 surface = GetSurface((int)(normal.w + 0.5f) - 1);
 
-    // 平行光源
+    // 平行光源（影の中では届かない）
     float3 L = normalize(-g_lightDir.xyz);
-    float3 diffuse = g_lightColor.rgb * saturate(dot(N, L));
-    float3 specular = g_lightColor.rgb * Specular(N, L, V, surface);
+    float shadow = GetShadow(worldPos);
+    float3 diffuse = g_lightColor.rgb * saturate(dot(N, L)) * shadow;
+    float3 specular = g_lightColor.rgb * Specular(N, L, V, surface) * shadow;
 
     // 点光源
     AddPointLights(N, worldPos, V, surface, diffuse, specular);

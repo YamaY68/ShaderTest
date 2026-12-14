@@ -46,6 +46,14 @@ namespace sk
 		};
 		static_assert(sizeof(SurfacesData) % 16 == 0, "SurfacesData は16バイトの倍数にしてください");
 
+		// Shadow.hlsli の cbShadow と同じ並び
+		struct ShadowData
+		{
+			Float4 lightViewProj[4];   // 光のカメラ（ビュー × 射影）。DxLib の行列の1行ずつ
+			Float4 params;             // x：影を使うか、y：ずらす量、z：シャドウマップの大きさ
+		};
+		static_assert(sizeof(ShadowData) % 16 == 0, "ShadowData は16バイトの倍数にしてください");
+
 		// EmissiveAdd.hlsl の cbEmissiveAdd と同じ並び
 		struct EmissiveAddParams
 		{
@@ -70,6 +78,10 @@ namespace sk
 		sceneScreen_(-1), emissiveScreen_(-1), normalScreen_(-1), positionScreen_(-1), shadowMap_(-1),
 		litScreen_(-1), bloomScreen_(-1), copyPS_(-1), shadowPS_(-1), debugView_(DebugView::None)
 	{
+		for (Float4& row : lightViewProj_)
+		{
+			row = { 0.0f, 0.0f, 0.0f, 0.0f };
+		}
 	}
 
 	Renderer::~Renderer(void)
@@ -89,6 +101,7 @@ namespace sk
 		frameCB_ = std::make_unique<ConstantBufferBase>(sizeof(FrameData));
 		lightsCB_ = std::make_unique<ConstantBufferBase>(sizeof(LightsData));
 		surfacesCB_ = std::make_unique<ConstantBufferBase>(sizeof(SurfacesData));
+		shadowCB_ = std::make_unique<ConstantBufferBase>(sizeof(ShadowData));
 		surfaces_.clear();
 		surfaces_.push_back(Surface{});   // 0番：標準（光沢なし）
 		queue_ = std::make_unique<RenderQueue>();
@@ -232,6 +245,7 @@ namespace sk
 		shaders_.reset();
 		lightsCB_.reset();
 		surfacesCB_.reset();
+		shadowCB_.reset();
 		surfaces_.clear();
 		copyPS_ = -1;   // 本体は shaders_ と一緒に解放済み
 		shadowPS_ = -1;
@@ -390,6 +404,13 @@ namespace sk
 		SetCameraNearFar(1.0f, shadow_.size * 2.0f);
 		SetCameraPositionAndTargetAndUpVec(eye, center, up);
 
+		// この光のカメラを覚えておく（ライティングパスで、位置を「シャドウマップのどこか」に直すのに使う）
+		MATRIX lightVP = MMult(GetCameraViewMatrix(), GetCameraProjectionMatrix());
+		for (int i = 0; i < 4; i++)
+		{
+			lightViewProj_[i] = { lightVP.m[i][0], lightVP.m[i][1], lightVP.m[i][2], lightVP.m[i][3] };
+		}
+
 		// 不透明な物を、影用の PS で描く
 		queue_->ExecuteShadow(shadowPS_);
 
@@ -440,13 +461,26 @@ namespace sk
 		surfacesCB_->UploadRaw(&surfaces, sizeof(SurfacesData));
 		surfacesCB_->Bind(ShaderStage::Pixel, SK_CB_SURFACES);
 
+		// 影の情報を GPU に送る
+		ShadowData shadowData = {};
+		for (int i = 0; i < 4; i++)
+		{
+			shadowData.lightViewProj[i] = lightViewProj_[i];
+		}
+		shadowData.params = { shadow_.enabled ? 1.0f : 0.0f, shadow_.bias,
+			static_cast<float>(desc_.shadowMapSize), 0.0f };
+		shadowCB_->UploadRaw(&shadowData, sizeof(ShadowData));
+		shadowCB_->Bind(ShaderStage::Pixel, SK_CB_SHADOW);
+
 		// ライティングパス：G-Buffer を読んで、光を当てた絵を litScreen_ に書く
 		SetUseTextureToShader(SK_T_GB_NORMAL, normalScreen_);
 		SetUseTextureToShader(SK_T_GB_POSITION, positionScreen_);
+		SetUseTextureToShader(SK_T_SHADOW_MAP, shadowMap_);
 		SetDrawScreenKeepCamera(litScreen_);
 		lightingEffect_->Draw(sceneScreen_, desc_.screenWidth, desc_.screenHeight);
 		SetUseTextureToShader(SK_T_GB_NORMAL, -1);
 		SetUseTextureToShader(SK_T_GB_POSITION, -1);
+		SetUseTextureToShader(SK_T_SHADOW_MAP, -1);
 
 		// 半透明：光を当てた絵の上に、その場で光を当てて描く（フォワード）
 		// 深度は G-Buffer を描いたシーン用スクリーンのものを借りる（奥の不透明な物と前後を合わせる）
