@@ -126,6 +126,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// 8・9キー：ブルームの広がりを変える
 	bool prevKey8 = false;
 	bool prevKey9 = false;
+	// 0キー：法線マップを使うか（見比べ用）
+	bool prevKey0 = false;
 	// マテリアル
 	sk::Material& whiteMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
 	sk::Material& redMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
@@ -239,6 +241,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		prevKey8 = key8;
 		prevKey9 = key9;
 
+		// 0キー：法線マップを切り替える
+		bool key0 = CheckHitKey(KEY_INPUT_0) != 0;
+		if (key0 && !prevKey0)
+		{
+			renderer.SetNormalMapEnabled(!renderer.IsNormalMapEnabled());
+		}
+		prevKey0 = key0;
+
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -288,6 +298,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			showShield ? "表示" : "非表示", viewName);
 		DrawFormatString(10, 90, GetColor(255, 255, 0), "[7] ブルーム：%s  [8][9] 広がり：%.1f",
 			renderer.Bloom().enabled ? "ON" : "OFF", renderer.Bloom().spread);
+		DrawFormatString(10, 110, GetColor(255, 255, 0), "[0] 法線マップ：%s",
+			renderer.IsNormalMapEnabled() ? "ON" : "OFF");
 		ScreenFlip();
 	}
 

@@ -19,6 +19,7 @@ namespace sk
 			Float4 lightDir;     // xyz：光が進む方向
 			Float4 lightColor;   // rgb：平行光源の色
 			Float4 ambient;      // rgb：環境光の色
+			Float4 options;      // x：法線マップを使うか（1：使う 0：使わない）
 		};
 		static_assert(sizeof(FrameData) % 16 == 0, "FrameData は16バイトの倍数にしてください");
 
@@ -32,7 +33,7 @@ namespace sk
 	}
 
 	Renderer::Renderer(void)
-		: initialized_(false), cameraPos_{ 0.0f, 0.0f, 0.0f }, sceneScreen_(-1), copyPS_(-1),
+		: initialized_(false), normalMapEnabled_(true), cameraPos_{ 0.0f, 0.0f, 0.0f }, sceneScreen_(-1), copyPS_(-1),
 		emissiveScreen_(-1), bloomScreen_(-1), debugView_(DebugView::None) {
 	}
 
@@ -163,6 +164,16 @@ namespace sk
 		return bloom_;
 	}
 
+	void Renderer::SetNormalMapEnabled(bool enabled)
+	{
+		normalMapEnabled_ = enabled;
+	}
+
+	bool Renderer::IsNormalMapEnabled(void) const
+	{
+		return normalMapEnabled_;
+	}
+
 	PostEffectChain& Renderer::PostEffects(void)
 	{
 		return *postEffects_;
@@ -200,6 +211,7 @@ namespace sk
 		data.lightDir = { light_.direction.x, light_.direction.y, light_.direction.z, 0.0f };
 		data.lightColor = { light_.color.x, light_.color.y, light_.color.z, 1.0f };
 		data.ambient = { light_.ambient.x, light_.ambient.y, light_.ambient.z, 1.0f };
+		data.options = { normalMapEnabled_ ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f };
 
 		frameCB_->UploadRaw(&data, sizeof(FrameData));
 		frameCB_->Bind(ShaderStage::Pixel, SK_CB_FRAME);

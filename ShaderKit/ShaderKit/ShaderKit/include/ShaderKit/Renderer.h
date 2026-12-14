@@ -56,6 +56,10 @@ namespace sk
 		// ライトの設定（書き換えると次の BeginFrame から反映）
 		LightSettings& Light(void);
 
+		// 法線マップを使うか（見比べ用。法線マップを持つモデルだけに効く）
+		void SetNormalMapEnabled(bool enabled);
+		bool IsNormalMapEnabled(void) const;
+
 		// ブルームの設定（書き換えると次の EndFrame から反映）
 		BloomSettings& Bloom(void);
 
@@ -90,6 +94,7 @@ namespace sk
 		RendererDesc desc_;
 		LightSettings light_;
 		BloomSettings bloom_;
+		bool normalMapEnabled_;
 		Float3 cameraPos_;
 
 		std::unique_ptr<ShaderCache> shaders_;
