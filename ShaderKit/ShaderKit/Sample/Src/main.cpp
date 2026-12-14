@@ -176,6 +176,24 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	sk::Material& glowMat = renderer.CreateMaterial("StdModelVS", "EmissivePS.cso");
 	glowMat.SetPSParams(EmissiveParams{ { 0.5f, 0.9f, 1.0f, 1.0f } });
 
+	// 質感：騎士は金属（光沢あり）、ガラスはつやつや（白・赤の月は標準＝光沢なしのまま）
+	sk::Surface metal;
+	metal.specular = 0.8f;
+	metal.shininess = 32.0f;
+	int metalId = renderer.AddSurface(metal);
+
+	sk::Surface glossy;
+	glossy.specular = 1.0f;
+	glossy.shininess = 96.0f;
+	int glossyId = renderer.AddSurface(glossy);
+
+	playerMat.SetSurfaceId(metalId);
+	glassMat.SetSurfaceId(glossyId);
+
+	// K キー：騎士の光沢を切り替える（見比べ用）
+	bool playerShiny = true;
+	bool prevKeyK = false;
+
 	// 点光源（騎士の周りを回る3つ）
 	constexpr int NUM_POINT_LIGHT = 3;
 	const sk::Float3 POINT_COLORS[NUM_POINT_LIGHT] = {
@@ -300,6 +318,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKeyL = keyL;
 
+		// K キー：騎士の光沢を切り替える（標準＝0番 と 金属 を入れ替える）
+		bool keyK = CheckHitKey(KEY_INPUT_K) != 0;
+		if (keyK && !prevKeyK)
+		{
+			playerShiny = !playerShiny;
+			playerMat.SetSurfaceId(playerShiny ? metalId : 0);
+		}
+		prevKeyK = keyK;
+
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -368,6 +395,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		DrawFormatString(10, 110, GetColor(255, 255, 0), "[0] 法線マップ：%s  [L] 点光源：%s",
 			renderer.IsNormalMapEnabled() ? "ON" : "OFF",
 			showPointLights ? "ON" : "OFF");
+		DrawFormatString(10, 130, GetColor(255, 255, 0), "[K] 騎士の光沢：%s",
+			playerShiny ? "ON" : "OFF");
 
 		ScreenFlip();
 	}

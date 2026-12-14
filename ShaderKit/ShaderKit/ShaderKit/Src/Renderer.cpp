@@ -38,6 +38,13 @@ namespace sk
 		};
 		static_assert(sizeof(LightsData) % 16 == 0, "LightsData は16バイトの倍数にしてください");
 
+		// Surface.hlsli の cbSurfaces と同じ並び
+		struct SurfacesData
+		{
+			Float4 params[SK_MAX_SURFACES];   // x：光沢の強さ、y：光沢の鋭さ、zw：予備
+		};
+		static_assert(sizeof(SurfacesData) % 16 == 0, "SurfacesData は16バイトの倍数にしてください");
+
 		// EmissiveAdd.hlsl の cbEmissiveAdd と同じ並び
 		struct EmissiveAddParams
 		{
@@ -80,6 +87,9 @@ namespace sk
 		shaders_ = std::make_unique<ShaderCache>(desc_.shaderDir);
 		frameCB_ = std::make_unique<ConstantBufferBase>(sizeof(FrameData));
 		lightsCB_ = std::make_unique<ConstantBufferBase>(sizeof(LightsData));
+		surfacesCB_ = std::make_unique<ConstantBufferBase>(sizeof(SurfacesData));
+		surfaces_.clear();
+		surfaces_.push_back(Surface{});   // 0番：標準（光沢なし）
 		queue_ = std::make_unique<RenderQueue>();
 
 		// ---- G-Buffer ----
@@ -203,6 +213,8 @@ namespace sk
 		pointLights_.clear();
 		shaders_.reset();
 		lightsCB_.reset();
+		surfacesCB_.reset();
+		surfaces_.clear();
 		copyPS_ = -1;   // 本体は shaders_ と一緒に解放済み
 
 		initialized_ = false;
@@ -316,6 +328,17 @@ namespace sk
 		pointLights_.push_back(light);
 	}
 
+	int Renderer::AddSurface(const Surface& surface)
+	{
+		if (static_cast<int>(surfaces_.size()) >= SK_MAX_SURFACES)
+		{
+			printfDx("[ShaderKit] 質感が %d 個を超えたので、標準（0番）を使います\n", SK_MAX_SURFACES);
+			return 0;
+		}
+		surfaces_.push_back(surface);
+		return static_cast<int>(surfaces_.size()) - 1;
+	}
+
 	void Renderer::EndFrame(void)
 	{
 		// 不透明を G-Buffer に描く
@@ -338,6 +361,15 @@ namespace sk
 		}
 		lightsCB_->UploadRaw(&lights, sizeof(LightsData));
 		lightsCB_->Bind(ShaderStage::Pixel, SK_CB_LIGHTS);
+
+		// 質感の表を GPU に送る（ライティングパスと半透明で使う）
+		SurfacesData surfaces = {};
+		for (int i = 0; i < static_cast<int>(surfaces_.size()); i++)
+		{
+			surfaces.params[i] = { surfaces_[i].specular, surfaces_[i].shininess, 0.0f, 0.0f };
+		}
+		surfacesCB_->UploadRaw(&surfaces, sizeof(SurfacesData));
+		surfacesCB_->Bind(ShaderStage::Pixel, SK_CB_SURFACES);
 
 		// ライティングパス：G-Buffer を読んで、光を当てた絵を litScreen_ に書く
 		SetUseTextureToShader(SK_T_GB_NORMAL, normalScreen_);

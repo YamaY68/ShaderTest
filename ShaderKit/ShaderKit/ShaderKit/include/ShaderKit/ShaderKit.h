@@ -9,6 +9,7 @@
 #include "PostEffect.h"
 #include "PostEffectChain.h"
 #include "PointLight.h"
+#include "Surface.h"
 namespace sk
 {
 	// ライブラリのバージョン（リンク確認用）

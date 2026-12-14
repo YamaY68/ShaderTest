@@ -56,6 +56,10 @@ namespace sk
 		// ブレンドモード（DX_BLENDMODE_ADD など。-1 なら変更しない）
 		void SetBlendMode(int blendMode);
 
+		// 質感の番号（Renderer::AddSurface が返した番号。0 は標準）
+		void SetSurfaceId(int id);
+		int GetSurfaceId(void) const;
+
 		RenderPass GetPass(void) const;
 
 		// 頂点の形式（DxLib の DX_MV1_VERTEX_TYPE_...）に合う VS。なければ -1（RenderQueue が呼ぶ）
@@ -81,6 +85,8 @@ namespace sk
 		std::vector<unsigned char> psParams_;
 		std::unique_ptr<ConstantBufferBase> vsCB_;
 		std::unique_ptr<ConstantBufferBase> psCB_;
+		int surfaceId_;                                   // 質感の番号
+		std::unique_ptr<ConstantBufferBase> surfaceIdCB_; // 質感の番号を送る（b8）
 
 		std::map<int, int> textures_;   // スロット → 画像ハンドル
 	};

@@ -20,13 +20,20 @@ float4 main(PS_INPUT PSInput) : SV_TARGET0
 
     float3 N = normalize(normal.xyz);
     float3 worldPos = positionTex.Sample(texSampler, PSInput.uv).xyz;
+    float3 V = normalize(g_cameraPos.xyz - worldPos);
 
-    // 平行光源 ＋ 環境光
+    // w は「質感の番号 + 1」
+    float4 surface = GetSurface((int)(normal.w + 0.5f) - 1);
+
+    // 平行光源
     float3 L = normalize(-g_lightDir.xyz);
-    float3 light = g_lightColor.rgb * saturate(dot(N, L)) + g_ambient.rgb;
+    float3 diffuse = g_lightColor.rgb * saturate(dot(N, L));
+    float3 specular = g_lightColor.rgb * Specular(N, L, V, surface);
 
-    // 点光源を足す
-    light += GetPointLights(N, worldPos);
+    // 点光源
+    AddPointLights(N, worldPos, V, surface, diffuse, specular);
 
-    return float4(albedo * light, 1.0f);
+    // 明るさ（＋環境光）は物の色に掛け、光沢は足す
+    float3 color = albedo * (diffuse + g_ambient.rgb) + specular;
+    return float4(color, 1.0f);
 }

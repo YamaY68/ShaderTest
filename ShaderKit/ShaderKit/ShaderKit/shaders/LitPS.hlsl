@@ -22,14 +22,20 @@ float4 main(PS_INPUT PSInput) : SV_TARGET0
     }
 
     float3 N = GetWorldNormal(PSInput);
+    float3 V = normalize(g_cameraPos.xyz - PSInput.worldPos);
+    float4 surface = GetSurface((int)g_surfaceId.x);
+
+    // 平行光源
     float3 L = normalize(-g_lightDir.xyz);
-    float NdotL = saturate(dot(N, L));
+    float3 diffuse = g_lightColor.rgb * saturate(dot(N, L));
+    float3 specular = g_lightColor.rgb * Specular(N, L, V, surface);
 
+    // 点光源（ライティングパスと同じ計算）
+    AddPointLights(N, PSInput.worldPos, V, surface, diffuse, specular);
+
+    // 明るさ（＋環境光）は物の色に掛け、光沢は足す
     float3 albedo = texColor.rgb * g_diffColor.rgb;
-
-    // 平行光源 ＋ 環境光 ＋ 点光源（ライティングパスと同じ計算）
-    float3 light = g_lightColor.rgb * NdotL + g_ambient.rgb + GetPointLights(N, PSInput.worldPos);
-    float3 color = albedo * light;
+    float3 color = albedo * (diffuse + g_ambient.rgb) + specular;
 
     return float4(color, texColor.a * g_diffColor.a);
 }

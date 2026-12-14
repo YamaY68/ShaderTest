@@ -92,6 +92,9 @@
     <ClInclude Include="include\ShaderKit\PointLight.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
+    <ClInclude Include="include\ShaderKit\Surface.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="shaders\Frame.hlsli" />
@@ -99,6 +102,7 @@
     <None Include="shaders\SkVertexToPixel.hlsli" />
     <None Include="shaders\NormalMap.hlsli" />
     <None Include="shaders\PointLights.hlsli" />
+    <None Include="shaders\Surface.hlsli" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shaders\LitPS.hlsl" />

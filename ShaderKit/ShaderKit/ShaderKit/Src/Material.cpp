@@ -2,6 +2,7 @@
 #include <DxLib.h>
 #include <ShaderKit/Material.h>
 #include <ShaderKit/ShaderCache.h>
+#include <ShaderKit/Types.h>
 #include "../shaders/SlotConfig.h"
 
 namespace sk
@@ -32,7 +33,9 @@ namespace sk
 		RenderPass pass)
 		: ps_(shaders.LoadPS(psFile)),
 		pass_(pass),
-		blendMode_(-1)
+		blendMode_(-1),
+		surfaceId_(0),
+		surfaceIdCB_(std::make_unique<ConstantBufferBase>(sizeof(Float4)))
 	{
 		static_assert(sizeof(VS_SUFFIX) / sizeof(VS_SUFFIX[0]) == NUM_VERTEX_TYPE,
 			"VS_SUFFIX の数と NUM_VERTEX_TYPE をそろえてください");
@@ -56,6 +59,16 @@ namespace sk
 	void Material::SetBlendMode(int blendMode)
 	{
 		blendMode_ = blendMode;
+	}
+
+	void Material::SetSurfaceId(int id)
+	{
+		surfaceId_ = id;
+	}
+
+	int Material::GetSurfaceId(void) const
+	{
+		return surfaceId_;
 	}
 
 	RenderPass Material::GetPass(void) const
@@ -90,6 +103,11 @@ namespace sk
 			psCB_->UploadRaw(psParams_.data(), psParams_.size());
 			psCB_->Bind(ShaderStage::Pixel, SK_CB_MATERIAL);
 		}
+
+		// 質感の番号を送る（GBufferPS は G-Buffer に書き、LitPS は表を引くのに使う）
+		Float4 id = { static_cast<float>(surfaceId_), 0.0f, 0.0f, 0.0f };
+		surfaceIdCB_->UploadRaw(&id, sizeof(Float4));
+		surfaceIdCB_->Bind(ShaderStage::Pixel, SK_CB_SURFACE_ID);
 
 		// 追加のテクスチャ
 		for (const auto& pair : textures_)

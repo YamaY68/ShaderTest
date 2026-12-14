@@ -7,6 +7,7 @@
 #include "BloomSettings.h"
 #include "Material.h"
 #include "PointLight.h"
+#include "Surface.h"
 namespace sk
 {
 	class ShaderCache;
@@ -88,6 +89,10 @@ namespace sk
 		// 最大 16 個。それより多い分は無視される
 		void SubmitPointLight(const PointLight& light);
 
+		// 質感の登録（Init の後に呼ぶ）。返った番号を Material::SetSurfaceId で付ける
+		// 0番は「標準（光沢なし）」として最初からある。最大 16 個（いっぱいなら 0 を返す）
+		int AddSurface(const Surface& surface);
+
 		// 描画の登録（モデル全体から、指定したフレームを除く）
 		// 例：体は剣のフレームを除いて描き、剣は別のマテリアルで Submit する
 		void SubmitExcluding(int modelHandle, const std::vector<int>& excludeFrames,
@@ -110,6 +115,8 @@ namespace sk
 		std::unique_ptr<ConstantBufferBase> lightsCB_;   // 点光源の一覧
 		std::vector<PointLight> pointLights_;           // このフレームに登録された点光源
 		bool warnedTooManyLights_;                      // 「多すぎる」の注意を出したか
+		std::unique_ptr<ConstantBufferBase> surfacesCB_;   // 質感の表
+		std::vector<Surface> surfaces_;                    // 登録された質感（0番は標準）
 		std::unique_ptr<RenderQueue> queue_;
 		std::vector<std::unique_ptr<Material>> materials_;
 

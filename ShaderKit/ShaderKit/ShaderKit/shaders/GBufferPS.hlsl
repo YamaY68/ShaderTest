@@ -4,6 +4,7 @@
 #include "Common/Pixel/PixelShader3DHeader.hlsli"
 #include "Frame.hlsli"
 #include "NormalMap.hlsli"
+#include "Surface.hlsli"
 
 cbuffer cbMaterial : register(SK_B(SK_CB_MATERIAL))
 {
@@ -34,7 +35,7 @@ GBufferOutput main(PS_INPUT PSInput)
     GBufferOutput output;
     output.color = float4(albedo, 1.0f);                 // 光を当てる前の色（光はライティングパスで当てる）
     output.emissive = float4(0.0f, 0.0f, 0.0f, 1.0f);    // 光らない
-    output.normal = float4(N, 1.0f);                     // w：1 なら光を当てる
+    output.normal = float4(N, g_surfaceId.x + 1.0f);     // w：質感の番号 + 1（0 は「光を当てない」）
     output.position = float4(PSInput.worldPos, 1.0f);
     return output;
 }
