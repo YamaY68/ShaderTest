@@ -5,6 +5,7 @@
 #include "Types.h"
 #include "LightSettings.h"
 #include "BloomSettings.h"
+#include "ShadowSettings.h"
 #include "Material.h"
 #include "PointLight.h"
 #include "Surface.h"
@@ -23,6 +24,7 @@ namespace sk
 		int screenWidth = 1280;
 		int screenHeight = 720;
 		std::string shaderDir = "Data/Shader/";
+		int shadowMapSize = 2048;   // シャドウマップの大きさ（一辺のピクセル数）
 	};
 
 	// 最後に画面に写すもの（確認用）
@@ -34,6 +36,7 @@ namespace sk
 		Normal,     // 法線（ワールド）
 		Position,   // 位置（ワールド）
 		Albedo,     // 色（光を当てる前）
+		ShadowMap,  // シャドウマップ（光から一番近い物までの距離）
 	};
 
 	// 描画全体の窓口
@@ -67,6 +70,9 @@ namespace sk
 
 		// ブルームの設定（書き換えると次の EndFrame から反映）
 		BloomSettings& Bloom(void);
+
+		// 影の設定（書き換えると次の EndFrame から反映）
+		ShadowSettings& Shadow(void);
 
 		// ポストエフェクトの登録先（登録順にかかる）
 		PostEffectChain& PostEffects(void);
@@ -103,10 +109,14 @@ namespace sk
 
 	private:
 
+		// 光から見たシーンの距離をシャドウマップに書く（EndFrame の最初に呼ぶ）
+		void RenderShadowMap(void);
+
 		bool initialized_;
 		RendererDesc desc_;
 		LightSettings light_;
 		BloomSettings bloom_;
+		ShadowSettings shadow_;
 		bool normalMapEnabled_;
 		Float3 cameraPos_;
 
@@ -131,10 +141,12 @@ namespace sk
 		int emissiveScreen_;   // 1番：光る量（16bit 小数）
 		int normalScreen_;     // 2番：法線（16bit 小数。w：1 なら光を当てる）
 		int positionScreen_;   // 3番：位置（32bit 小数）
+		int shadowMap_;        // シャドウマップ（光から一番近い物までの距離。32bit 小数・1チャンネル）
 
 		int litScreen_;        // 光を当てた結果
 		int bloomScreen_;      // 光を当てた結果に、ぼかした光を足したもの
 		int copyPS_;           // 最後に画面に写すときのシェーダー
+		int shadowPS_;         // シャドウマップに距離を書くシェーダー
 		DebugView debugView_;  // 最後に画面に写すもの
 	};
 }

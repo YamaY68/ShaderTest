@@ -76,10 +76,10 @@ namespace sk
 		SetUsePixelShader(-1);
 	}
 
-	int MakeFloatScreen(int width, int height, int bitDepth)
+	int MakeFloatScreen(int width, int height, int bitDepth, int channels)
 	{
 		SetDrawValidFloatTypeGraphCreateFlag(TRUE);
-		SetCreateDrawValidGraphChannelNum(4);
+		SetCreateDrawValidGraphChannelNum(channels);
 		SetCreateGraphChannelBitDepth(bitDepth);
 
 		int screen = MakeScreen(width, height, FALSE);

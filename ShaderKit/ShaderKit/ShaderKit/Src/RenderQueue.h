@@ -30,12 +30,18 @@ namespace sk
 		// 半透明をカメラから遠い順に描く（深度は書かない、比較はする）
 		void ExecuteTransparent(const Float3& cameraPos);
 
+		// 不透明を、マテリアルの PS の代わりに shadowPS で描く（シャドウマップ用。VS はマテリアルのもの）
+		void ExecuteShadow(int shadowPS) const;
+
 		// 登録を全部消す
 		void Clear(void);
 
 	private:
 
 		void Draw(const DrawItem& item) const;
+
+		// 登録1つ分のフレームを全部描く（マテリアルの Apply はしない）
+		void DrawFrames(const DrawItem& item) const;
 
 		// フレーム1つ分を描く（非表示のフレーム・メッシュは飛ばす）
 		void DrawFrame(int model, int frame, const Material& material) const;

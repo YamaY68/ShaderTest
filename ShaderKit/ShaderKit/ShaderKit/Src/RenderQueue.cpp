@@ -60,6 +60,22 @@ namespace sk
 		SetWriteZBuffer3D(TRUE);
 	}
 
+	void RenderQueue::ExecuteShadow(int shadowPS) const
+	{
+		// 自作シェーダーで、PS は影用のものに固定する（VS は DrawTriangleList が形式ごとに選ぶ）
+		MV1SetUseOrigShader(TRUE);
+		SetUsePixelShader(shadowPS);
+
+		for (const auto& item : opaque_)
+		{
+			DrawFrames(item);
+		}
+
+		SetUseVertexShader(-1);
+		SetUsePixelShader(-1);
+		MV1SetUseOrigShader(FALSE);
+	}
+
 	void RenderQueue::Clear(void)
 	{
 		opaque_.clear();
@@ -69,29 +85,31 @@ namespace sk
 	void RenderQueue::Draw(const DrawItem& item) const
 	{
 		item.material->Apply();
+		DrawFrames(item);
+		item.material->Unapply();
+	}
 
+	void RenderQueue::DrawFrames(const DrawItem& item) const
+	{
 		if (item.frame >= 0)
 		{
 			// フレームだけ
 			DrawFrame(item.model, item.frame, *item.material);
-		}
-		else
-		{
-			// モデル全体：全部のフレームをたどる（除くフレームは飛ばす）
-			int frameNum = MV1GetFrameNum(item.model);
-			for (int f = 0; f < frameNum; f++)
-			{
-				bool excluded = std::find(item.excludeFrames.begin(), item.excludeFrames.end(), f)
-					!= item.excludeFrames.end();
-				if (excluded)
-				{
-					continue;
-				}
-				DrawFrame(item.model, f, *item.material);
-			}
+			return;
 		}
 
-		item.material->Unapply();
+		// モデル全体：全部のフレームをたどる（除くフレームは飛ばす）
+		int frameNum = MV1GetFrameNum(item.model);
+		for (int f = 0; f < frameNum; f++)
+		{
+			bool excluded = std::find(item.excludeFrames.begin(), item.excludeFrames.end(), f)
+				!= item.excludeFrames.end();
+			if (excluded)
+			{
+				continue;
+			}
+			DrawFrame(item.model, f, *item.material);
+		}
 	}
 
 	void RenderQueue::DrawFrame(int model, int frame, const Material& material) const

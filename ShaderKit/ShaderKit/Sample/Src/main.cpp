@@ -38,6 +38,7 @@ sk::DebugView NextDebugView(sk::DebugView view)
 	case sk::DebugView::Glow:     return sk::DebugView::Normal;
 	case sk::DebugView::Normal:   return sk::DebugView::Position;
 	case sk::DebugView::Position: return sk::DebugView::Albedo;
+	case sk::DebugView::Albedo:   return sk::DebugView::ShadowMap;
 	default:                      return sk::DebugView::None;
 	}
 }
@@ -52,6 +53,7 @@ const char* DebugViewName(sk::DebugView view)
 	case sk::DebugView::Normal:   return "法線";
 	case sk::DebugView::Position: return "位置";
 	case sk::DebugView::Albedo:   return "色（光なし）";
+	case sk::DebugView::ShadowMap: return "シャドウマップ";
 	default:                      return "ふつう";
 	}
 }
@@ -90,7 +92,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	}
 
 	// ライト
-	renderer.Light().direction = { 1.0f, 0.0f, 0.0f };   // 左から右へ進む光
+	renderer.Light().direction = { 1.0f, -1.0f, 0.5f };   // 左上・手前から、右下・奥へ進む光（影が床に落ちるように）
+
+	// 影の範囲：騎士と月が入るくらい（中心は騎士と月の間の床）
+	renderer.Shadow().center = { 0.0f, -100.0f, -150.0f };
+	renderer.Shadow().size = 1000.0f;
 
 	// ポストエフェクト（登録順にかかる：モノクロ → ビネット。ブルームはその前に自動でかかる）
 	sk::PostEffect& monotone = renderer.PostEffects().Add("Monotone.cso");
@@ -116,6 +122,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// Player（手前に置く）
 	int player = MV1LoadModel("Data/Model/Player/Player.mv1");
 	MV1SetPosition(player, VGet(0.0f, -100.0f, -300.0f));
+
+	// 床：月をとても大きくして、てっぺんが騎士の足元（y = -100）に来るように沈める
+	// ※縦横で違う拡大をすると法線がおかしくなるので、同じ倍率で大きくする
+	int floorModel = MV1DuplicateModel(moonA);
+	constexpr float FLOOR_SCALE = 10.0f;
+	float moonTop = MV1GetMeshMaxPosition(moonA, 0).y;   // 月のてっぺん（モデルの中の座標）
+	MV1SetScale(floorModel, VGet(FLOOR_SCALE, FLOOR_SCALE, FLOOR_SCALE));
+	MV1SetPosition(floorModel, VGet(0.0f, -100.0f - moonTop * FLOOR_SCALE, -300.0f));
 
 	// アニメーション（3キーで切り替え）
 	const char* ANIM_NAMES[] = { "Idle", "Run", "Victory" };
@@ -171,6 +185,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	sk::Material& playerMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");
 	playerMat.SetPSParams(LitParams{ { 1.0f, 1.0f, 1.0f, 1.0f } });
+
+	// 床用：少し暗い灰色
+	sk::Material& floorMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");
+	floorMat.SetPSParams(LitParams{ { 0.6f, 0.6f, 0.6f, 1.0f } });
 
 	// 剣用：水色に光る
 	sk::Material& glowMat = renderer.CreateMaterial("StdModelVS", "EmissivePS.cso");
@@ -367,6 +385,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		renderer.Submit(moonC, glassMat);
 		renderer.Submit(moonA, whiteMat);
 		renderer.Submit(moonB, redMat);
+		renderer.Submit(floorModel, floorMat);
 
 		if (useShaderKit)
 		{

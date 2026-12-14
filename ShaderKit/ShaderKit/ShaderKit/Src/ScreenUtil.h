@@ -16,6 +16,7 @@ namespace sk
 
 	// 小数のスクリーンを作る
 	// bitDepth：16 か 32（32 の方が細かいが、メモリを2倍使う）
+	// channels：1 か 4（1 なら r だけ。距離など、数が1つで足りるとき用）
 	// 失敗したら -1
-	int MakeFloatScreen(int width, int height, int bitDepth = 16);
+	int MakeFloatScreen(int width, int height, int bitDepth = 16, int channels = 4);
 }

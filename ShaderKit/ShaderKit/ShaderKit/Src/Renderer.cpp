@@ -1,3 +1,4 @@
+#include <cmath>
 #include <DxLib.h>
 #include <ShaderKit/Renderer.h>
 #include <ShaderKit/ShaderCache.h>
@@ -66,8 +67,8 @@ namespace sk
 	Renderer::Renderer(void)
 		: initialized_(false), normalMapEnabled_(true), cameraPos_{ 0.0f, 0.0f, 0.0f },
 		warnedTooManyLights_(false),
-		sceneScreen_(-1), emissiveScreen_(-1), normalScreen_(-1), positionScreen_(-1),
-		litScreen_(-1), bloomScreen_(-1), copyPS_(-1), debugView_(DebugView::None)
+		sceneScreen_(-1), emissiveScreen_(-1), normalScreen_(-1), positionScreen_(-1), shadowMap_(-1),
+		litScreen_(-1), bloomScreen_(-1), copyPS_(-1), shadowPS_(-1), debugView_(DebugView::None)
 	{
 	}
 
@@ -122,6 +123,15 @@ namespace sk
 			return false;
 		}
 
+		// シャドウマップ（光から一番近い物までの距離。細かさが要るので 32bit、数は1つなので1チャンネル）
+		shadowMap_ = MakeFloatScreen(desc_.shadowMapSize, desc_.shadowMapSize, 32, 1);
+		if (shadowMap_ == -1)
+		{
+			printfDx("[ShaderKit] シャドウマップの作成に失敗\n");
+			Shutdown();
+			return false;
+		}
+
 		// ---- 光を当てた結果と、ブルームの結果 ----
 
 		// 光を当てた結果を書くスクリーン
@@ -147,6 +157,14 @@ namespace sk
 		// シーンを画面に写すときのシェーダー
 		copyPS_ = shaders_->LoadPS("CopyPS.cso");
 		if (copyPS_ == -1)
+		{
+			Shutdown();
+			return false;
+		}
+
+		// シャドウマップに距離を書くシェーダー
+		shadowPS_ = shaders_->LoadPS("ShadowDepthPS.cso");
+		if (shadowPS_ == -1)
 		{
 			Shutdown();
 			return false;
@@ -188,7 +206,7 @@ namespace sk
 		// スクリーン
 		int* screens[] = {
 			&sceneScreen_, &emissiveScreen_, &normalScreen_, &positionScreen_,
-			&litScreen_, &bloomScreen_,
+			&litScreen_, &bloomScreen_, &shadowMap_,
 		};
 		for (int* screen : screens)
 		{
@@ -216,6 +234,7 @@ namespace sk
 		surfacesCB_.reset();
 		surfaces_.clear();
 		copyPS_ = -1;   // 本体は shaders_ と一緒に解放済み
+		shadowPS_ = -1;
 
 		initialized_ = false;
 	}
@@ -235,6 +254,11 @@ namespace sk
 	BloomSettings& Renderer::Bloom(void)
 	{
 		return bloom_;
+	}
+
+	ShadowSettings& Renderer::Shadow(void)
+	{
+		return shadow_;
 	}
 
 	void Renderer::SetNormalMapEnabled(bool enabled)
@@ -339,8 +363,53 @@ namespace sk
 		return static_cast<int>(surfaces_.size()) - 1;
 	}
 
+	void Renderer::RenderShadowMap(void)
+	{
+		// ゲーム側のカメラを覚えておく（後で戻す）
+		MATRIX view = GetCameraViewMatrix();
+		MATRIX proj = GetCameraProjectionMatrix();
+
+		// G-Buffer の 1～3番を外す（付けたままだと、影用の描画が G-Buffer にも書かれる）
+		SetRenderTargetToShader(RT_EMISSIVE, -1);
+		SetRenderTargetToShader(RT_NORMAL, -1);
+		SetRenderTargetToShader(RT_POSITION, -1);
+
+		// 描き先をシャドウマップにして、深度を消し、「一番遠い（1）」で塗る
+		SetDrawScreen(shadowMap_);
+		ClearDrawScreen();
+		FillGraph(shadowMap_, 255, 255, 255, 255);
+
+		// 光のカメラ：影の範囲の中心を、光の来る方から平行投影で見る
+		// （平行光源には位置がないので、中心から光と逆向きに size だけ下がった所に置く）
+		VECTOR dir = VNorm(VGet(light_.direction.x, light_.direction.y, light_.direction.z));
+		VECTOR center = VGet(shadow_.center.x, shadow_.center.y, shadow_.center.z);
+		VECTOR eye = VSub(center, VScale(dir, shadow_.size));
+		VECTOR up = (std::fabs(dir.y) > 0.99f) ? VGet(0.0f, 0.0f, 1.0f) : VGet(0.0f, 1.0f, 0.0f);   // 真上・真下から光るときは上の向きを変える
+
+		SetupCamera_Ortho(shadow_.size);
+		SetCameraNearFar(1.0f, shadow_.size * 2.0f);
+		SetCameraPositionAndTargetAndUpVec(eye, center, up);
+
+		// 不透明な物を、影用の PS で描く
+		queue_->ExecuteShadow(shadowPS_);
+
+		// 描き先とカメラを戻し、G-Buffer の書き先を付け直す（消さないので、BeginFrame の後に描いた物は残る）
+		SetDrawScreen(sceneScreen_);
+		SetCameraViewMatrix(view);
+		SetupCamera_ProjectionMatrix(proj);
+		SetRenderTargetToShader(RT_EMISSIVE, emissiveScreen_);
+		SetRenderTargetToShader(RT_NORMAL, normalScreen_);
+		SetRenderTargetToShader(RT_POSITION, positionScreen_);
+	}
+
 	void Renderer::EndFrame(void)
 	{
+		// 影：光から見た距離をシャドウマップに書く（G-Buffer に描く前に。確認用に表示するときも書く）
+		if (shadow_.enabled || debugView_ == DebugView::ShadowMap)
+		{
+			RenderShadowMap();
+		}
+
 		// 不透明を G-Buffer に描く
 		queue_->ExecuteOpaque();
 
@@ -451,6 +520,11 @@ namespace sk
 
 		case DebugView::Albedo:
 			result = sceneScreen_;
+			break;
+
+		case DebugView::ShadowMap:
+			result = shadowMap_;
+			useDebugEffect = true;   // 1チャンネルなので赤の濃淡で映る（近いほど暗い）
 			break;
 
 		default:

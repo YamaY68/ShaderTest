@@ -74,6 +74,9 @@
     <ClInclude Include="include\ShaderKit\BloomSettings.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
+    <ClInclude Include="include\ShaderKit\ShadowSettings.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
     <ClInclude Include="include\ShaderKit\Renderer.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
@@ -112,6 +115,7 @@
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shaders\LitPS.hlsl" />
+    <FxCompile Include="shaders\ShadowDepthPS.hlsl" />
     <FxCompile Include="shaders\CopyPS.hlsl" />
     <FxCompile Include="shaders\Monotone.hlsl" />
     <FxCompile Include="shaders\Vignette.hlsl" />

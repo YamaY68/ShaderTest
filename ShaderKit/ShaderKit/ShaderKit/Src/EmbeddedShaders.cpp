@@ -10,6 +10,7 @@
 #include "../generated/GBufferPS.h"
 #include "../generated/LightingPS.h"
 #include "../generated/LitPS.h"
+#include "../generated/ShadowDepthPS.h"
 #include "../generated/Monotone.h"
 #include "../generated/Vignette.h"
 #include "../generated/StdModelVS_1F.h"
@@ -42,6 +43,7 @@ namespace sk
 			SK_EMBED(GBufferPS),
 			SK_EMBED(LightingPS),
 			SK_EMBED(LitPS),
+			SK_EMBED(ShadowDepthPS),
 			SK_EMBED(Monotone),
 			SK_EMBED(Vignette),
 			SK_EMBED(StdModelVS_1F),
