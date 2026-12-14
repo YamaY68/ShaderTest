@@ -32,8 +32,9 @@ GBufferOutput main(PS_INPUT PSInput)
     float3 albedo = texColor.rgb * g_diffColor.rgb;
 
     GBufferOutput output;
-    output.color = float4(albedo, 1.0f); // 光を当てる前の色（光はライティングパスで当てる）    output.emissive = float4(0.0f, 0.0f, 0.0f, 1.0f); // 光らない
-    output.normal = float4(N, 1.0f); // w：1 なら光を当てる（D-2 で使う）
+    output.color = float4(albedo, 1.0f);                 // 光を当てる前の色（光はライティングパスで当てる）
+    output.emissive = float4(0.0f, 0.0f, 0.0f, 1.0f);    // 光らない
+    output.normal = float4(N, 1.0f);                     // w：1 なら光を当てる
     output.position = float4(PSInput.worldPos, 1.0f);
     return output;
 }

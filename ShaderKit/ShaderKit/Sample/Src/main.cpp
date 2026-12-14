@@ -1,7 +1,7 @@
 ﻿#include <DxLib.h>
 #include <ShaderKit/ShaderKit.h>
 
-// LitPS.hlsl の cbMaterial と同じ並び
+// GBufferPS.hlsl・LitPS.hlsl の cbMaterial と同じ並び
 struct LitParams
 {
 	FLOAT4 diffColor;    // テクスチャに掛ける色（a：不透明度）
@@ -26,6 +26,34 @@ struct EmissiveParams
 int AnimIndexInFile(int animModel)
 {
 	return (MV1GetAnimNum(animModel) > 1) ? 1 : 0;
+}
+
+// 確認用の表示の次のもの（ふつう → 光る量 → ぼかした光 → 法線 → 位置 → 色 → ふつう …）
+sk::DebugView NextDebugView(sk::DebugView view)
+{
+	switch (view)
+	{
+	case sk::DebugView::None:     return sk::DebugView::Emissive;
+	case sk::DebugView::Emissive: return sk::DebugView::Glow;
+	case sk::DebugView::Glow:     return sk::DebugView::Normal;
+	case sk::DebugView::Normal:   return sk::DebugView::Position;
+	case sk::DebugView::Position: return sk::DebugView::Albedo;
+	default:                      return sk::DebugView::None;
+	}
+}
+
+// 確認用の表示の名前
+const char* DebugViewName(sk::DebugView view)
+{
+	switch (view)
+	{
+	case sk::DebugView::Emissive: return "光る量";
+	case sk::DebugView::Glow:     return "ぼかした光";
+	case sk::DebugView::Normal:   return "法線";
+	case sk::DebugView::Position: return "位置";
+	case sk::DebugView::Albedo:   return "色（光なし）";
+	default:                      return "ふつう";
+	}
 }
 
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
@@ -118,19 +146,22 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// 5キー：盾を隠す（DxLib の非表示が効くかの確認）
 	bool showShield = true;
 	bool prevKey5 = false;
-	// 6キー：光る量の画面を映す（確認用）
+
+	// 6キー：確認用の表示を切り替える
 	bool prevKey6 = false;
 
-	// 7キー：光る量を足す
+	// 7キー：ブルームのオン・オフ、8・9キー：ブルームの広がり
 	bool prevKey7 = false;
-	// 8・9キー：ブルームの広がりを変える
 	bool prevKey8 = false;
 	bool prevKey9 = false;
+
 	// 0キー：法線マップを使うか（見比べ用）
 	bool prevKey0 = false;
-	// マテリアル
+
+	// マテリアル（不透明は GBufferPS、半透明は LitPS）
 	sk::Material& whiteMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");
-	sk::Material& redMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");	sk::Material& glassMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso",
+	sk::Material& redMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");
+	sk::Material& glassMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso",
 		sk::RenderPass::Transparent);
 
 	whiteMat.SetPSParams(LitParams{ { 1.0f, 1.0f, 1.0f, 1.0f } });
@@ -196,39 +227,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKey5 = key5;
 
-		// 6キー：映すものを切り替える
+		// 6キー：確認用の表示を切り替える
 		bool key6 = CheckHitKey(KEY_INPUT_6) != 0;
 		if (key6 && !prevKey6)
 		{
-			// ふつう → 光る量 → ぼかした光 → 法線 → 位置 → ふつう …
-			sk::DebugView view = renderer.GetDebugView();
-			if (view == sk::DebugView::None)
-			{
-				renderer.SetDebugView(sk::DebugView::Emissive);
-			}
-			else if (view == sk::DebugView::Emissive)
-			{
-				renderer.SetDebugView(sk::DebugView::Glow);
-			}
-			else if (view == sk::DebugView::Glow)
-			{
-				renderer.SetDebugView(sk::DebugView::Normal);
-			}
-			else if (view == sk::DebugView::Position)
-			{
-				renderer.SetDebugView(sk::DebugView::Albedo);
-			}
-			else if (view == sk::DebugView::Normal)
-			{
-				renderer.SetDebugView(sk::DebugView::Position);
-			}
-			else
-			{
-				renderer.SetDebugView(sk::DebugView::None);
-			}
+			renderer.SetDebugView(NextDebugView(renderer.GetDebugView()));
 		}
 		prevKey6 = key6;
-
 
 		// 7キー：ブルームを切り替える
 		bool key7 = CheckHitKey(KEY_INPUT_7) != 0;
@@ -297,33 +302,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		DrawFormatString(10, 50, GetColor(255, 255, 0), "[3] アニメ：%s  [4] 描き方：%s",
 			ANIM_NAMES[animIndex],
 			useShaderKit ? "ShaderKit" : "DxLib標準");
-		const char* viewName = "ふつう";
-		if (renderer.GetDebugView() == sk::DebugView::Emissive)
-		{
-			viewName = "光る量";
-		}
-		else if (renderer.GetDebugView() == sk::DebugView::Glow)
-		{
-			viewName = "ぼかした光";
-		}
-		else if (renderer.GetDebugView() == sk::DebugView::Normal)
-		{
-			viewName = "法線";
-		}
-		else if (renderer.GetDebugView() == sk::DebugView::Position)
-		{
-			viewName = "位置";
-		}
-		else if (renderer.GetDebugView() == sk::DebugView::Albedo)
-		{
-			viewName = "色（光なし）";
-		}
 		DrawFormatString(10, 70, GetColor(255, 255, 0), "[5] 盾：%s  [6] 表示：%s",
-			showShield ? "表示" : "非表示", viewName);
+			showShield ? "表示" : "非表示", DebugViewName(renderer.GetDebugView()));
 		DrawFormatString(10, 90, GetColor(255, 255, 0), "[7] ブルーム：%s  [8][9] 広がり：%.1f",
 			renderer.Bloom().enabled ? "ON" : "OFF", renderer.Bloom().spread);
 		DrawFormatString(10, 110, GetColor(255, 255, 0), "[0] 法線マップ：%s",
 			renderer.IsNormalMapEnabled() ? "ON" : "OFF");
+
 		ScreenFlip();
 	}
 

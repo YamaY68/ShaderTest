@@ -8,10 +8,16 @@
 #include "ScreenUtil.h"
 #include "../shaders/SlotConfig.h"
 #include "Blur.h"
+
 namespace sk
 {
 	namespace
 	{
+		// シェーダーの書き先の番号（G-Buffer。0番はシーン用スクリーン）
+		constexpr int RT_EMISSIVE = 1;   // 光る量
+		constexpr int RT_NORMAL = 2;     // 法線（w：1 なら光を当てる）
+		constexpr int RT_POSITION = 3;   // 位置
+
 		// Frame.hlsli の cbFrame と同じ並び
 		struct FrameData
 		{
@@ -31,7 +37,6 @@ namespace sk
 		};
 		static_assert(sizeof(EmissiveAddParams) % 16 == 0, "EmissiveAddParams は16バイトの倍数にしてください");
 
-
 		// DebugViewPS.hlsl の cbDebugView と同じ並び
 		struct DebugViewParams
 		{
@@ -43,9 +48,10 @@ namespace sk
 	}
 
 	Renderer::Renderer(void)
-		: initialized_(false), normalMapEnabled_(true), cameraPos_{ 0.0f, 0.0f, 0.0f }, sceneScreen_(-1), copyPS_(-1),
-		emissiveScreen_(-1),
-		bloomScreen_(-1), normalScreen_(-1), positionScreen_(-1), litScreen_(-1){
+		: initialized_(false), normalMapEnabled_(true), cameraPos_{ 0.0f, 0.0f, 0.0f },
+		sceneScreen_(-1), emissiveScreen_(-1), normalScreen_(-1), positionScreen_(-1),
+		litScreen_(-1), bloomScreen_(-1), copyPS_(-1), debugView_(DebugView::None)
+	{
 	}
 
 	Renderer::~Renderer(void)
@@ -65,7 +71,9 @@ namespace sk
 		frameCB_ = std::make_unique<ConstantBufferBase>(sizeof(FrameData));
 		queue_ = std::make_unique<RenderQueue>();
 
-		// シーンを描くスクリーン
+		// ---- G-Buffer ----
+
+		// シーンを描くスクリーン（0番の書き先。光を当てる前の色）
 		sceneScreen_ = MakeScreen(desc_.screenWidth, desc_.screenHeight, FALSE);
 		if (sceneScreen_ == -1)
 		{
@@ -75,8 +83,7 @@ namespace sk
 		}
 
 		// 光る量を書くスクリーン（強さが 1 を超えてもよいように 16bit の小数にする）
-		emissiveScreen_ = MakeFloatScreen(desc_.screenWidth, desc_.screenHeight);
-
+		emissiveScreen_ = MakeFloatScreen(desc_.screenWidth, desc_.screenHeight, 16);
 		if (emissiveScreen_ == -1)
 		{
 			printfDx("[ShaderKit] 光る量のスクリーンの作成に失敗\n");
@@ -94,39 +101,9 @@ namespace sk
 			return false;
 		}
 
-		// シーンを画面に写すときのシェーダー
-		copyPS_ = shaders_->LoadPS("CopyPS.cso");
-		if (copyPS_ == -1)
-		{
-			Shutdown();
-			return false;
-		}
+		// ---- 光を当てた結果と、ブルームの結果 ----
 
-		// ポストエフェクト
-		postEffects_ = std::make_unique<PostEffectChain>(*shaders_);
-		if (!postEffects_->Init(desc_.screenWidth, desc_.screenHeight))
-		{
-			Shutdown();
-			return false;
-		}
-
-		// 光る量をぼかすもの（ブルーム用）
-		blur_ = std::make_unique<Blur>(*shaders_);
-		if (!blur_->Init(desc_.screenWidth, desc_.screenHeight))
-		{
-			Shutdown();
-			return false;
-		}
-
-		// ぼかした光をシーンに足すもの
-		bloomAdd_ = std::make_unique<PostEffect>(*shaders_, "EmissiveAdd.cso");
-
-		// 確認用の表示に使うもの
-		debugViewEffect_ = std::make_unique<PostEffect>(*shaders_, "DebugViewPS.cso");
-
-
-		// ライティングパスと、その結果を書くスクリーン
-		lightingEffect_ = std::make_unique<PostEffect>(*shaders_, "LightingPS.cso");
+		// 光を当てた結果を書くスクリーン
 		litScreen_ = MakeScreen(desc_.screenWidth, desc_.screenHeight, FALSE);
 		if (litScreen_ == -1)
 		{
@@ -144,55 +121,71 @@ namespace sk
 			return false;
 		}
 
+		// ---- シェーダーと、中で使う処理 ----
+
+		// シーンを画面に写すときのシェーダー
+		copyPS_ = shaders_->LoadPS("CopyPS.cso");
+		if (copyPS_ == -1)
+		{
+			Shutdown();
+			return false;
+		}
+
+		// ライティングパス（G-Buffer を読んで光を当てる）
+		lightingEffect_ = std::make_unique<PostEffect>(*shaders_, "LightingPS.cso");
+
+		// 光る量をぼかすもの（ブルーム用）
+		blur_ = std::make_unique<Blur>(*shaders_);
+		if (!blur_->Init(desc_.screenWidth, desc_.screenHeight))
+		{
+			Shutdown();
+			return false;
+		}
+
+		// ぼかした光をシーンに足すもの
+		bloomAdd_ = std::make_unique<PostEffect>(*shaders_, "EmissiveAdd.cso");
+
+		// 確認用の表示に使うもの（値を色に直して映す）
+		debugViewEffect_ = std::make_unique<PostEffect>(*shaders_, "DebugViewPS.cso");
+
+		// ユーザーのポストエフェクト
+		postEffects_ = std::make_unique<PostEffectChain>(*shaders_);
+		if (!postEffects_->Init(desc_.screenWidth, desc_.screenHeight))
+		{
+			Shutdown();
+			return false;
+		}
+
 		initialized_ = true;
 		return true;
 	}
+
 	void Renderer::Shutdown(void)
 	{
 		// 作ったものだけ消す（何回呼んでも安全。Init の途中で失敗したときにも呼ぶ）
 
-		if (sceneScreen_ != -1)
+		// スクリーン
+		int* screens[] = {
+			&sceneScreen_, &emissiveScreen_, &normalScreen_, &positionScreen_,
+			&litScreen_, &bloomScreen_,
+		};
+		for (int* screen : screens)
 		{
-			DeleteGraph(sceneScreen_);
-			sceneScreen_ = -1;
+			if (*screen != -1)
+			{
+				DeleteGraph(*screen);
+				*screen = -1;
+			}
 		}
 
-		if (emissiveScreen_ != -1)
-		{
-			DeleteGraph(emissiveScreen_);
-			emissiveScreen_ = -1;
-		}
-
-		if (bloomScreen_ != -1)
-		{
-			DeleteGraph(bloomScreen_);
-			bloomScreen_ = -1;
-		}
-
-		if (normalScreen_ != -1)
-		{
-			DeleteGraph(normalScreen_);
-			normalScreen_ = -1;
-		}
-
-		if (positionScreen_ != -1)
-		{
-			DeleteGraph(positionScreen_);
-			positionScreen_ = -1;
-		}
-
-		if (litScreen_ != -1)
-		{
-			DeleteGraph(litScreen_);
-			litScreen_ = -1;
-		}
-
-		// 登録を消してから、Material → 定数バッファ → シェーダーの順に解放
-		postEffects_.reset();   // スクリーンとシェーダーを使っているので先に消す
+		// スクリーンとシェーダーを使っているものを先に消す
+		postEffects_.reset();
+		lightingEffect_.reset();
 		blur_.reset();
 		bloomAdd_.reset();
 		debugViewEffect_.reset();
-		lightingEffect_.reset();
+
+		// 登録を消してから、Material → 定数バッファ → シェーダーの順に解放
 		queue_.reset();
 		materials_.clear();
 		frameCB_.reset();
@@ -246,23 +239,23 @@ namespace sk
 
 	void Renderer::BeginFrame(const Float3& cameraPos)
 	{
-		// 光る量のスクリーンを黒で塗る（何も書かれなかった所は「光らない」になる）
+		// G-Buffer の 1～3番を 0 で塗る
+		// ・光る量：黒 ＝ 光らない
+		// ・法線：w が 0 ＝ 何も描かれていない（光を当てない）
 		// ※ClearDrawScreen は SetBackgroundColor の色で消すので、黒にならないことがある
 		FillGraph(emissiveScreen_, 0, 0, 0, 0);
-
-		FillGraph(normalScreen_, 0, 0, 0, 0);     // w が 0 ＝ 何も描かれていない（光を当てない）
+		FillGraph(normalScreen_, 0, 0, 0, 0);
 		FillGraph(positionScreen_, 0, 0, 0, 0);
 
-		// 描き先をシーン用スクリーンにして消す
+		// 描き先をシーン用スクリーン（0番）にして、背景色で消す
 		SetDrawScreenKeepCamera(sceneScreen_);
 		ClearDrawScreen();
 
-		// 1番の書き先に光る量のスクリーンを付ける（シーンと同時に書けるようになる）
+		// 1～3番の書き先を付ける（1回の描画で4枚に同時に書ける）
 		// ※SetDrawScreen の後に付ける
-		SetRenderTargetToShader(1, emissiveScreen_);
-
-		SetRenderTargetToShader(2, normalScreen_);
-		SetRenderTargetToShader(3, positionScreen_);
+		SetRenderTargetToShader(RT_EMISSIVE, emissiveScreen_);
+		SetRenderTargetToShader(RT_NORMAL, normalScreen_);
+		SetRenderTargetToShader(RT_POSITION, positionScreen_);
 
 		// カメラとライトを GPU に送る
 		cameraPos_ = cameraPos;
@@ -289,7 +282,6 @@ namespace sk
 		queue_->Add(modelHandle, frameIndex, material);
 	}
 
-
 	void Renderer::SubmitExcluding(int modelHandle, const std::vector<int>& excludeFrames,
 		const Material& material)
 	{
@@ -298,15 +290,14 @@ namespace sk
 
 	void Renderer::EndFrame(void)
 	{
-		// 登録されたものをシーン用スクリーンに描く
+		// 登録されたものを G-Buffer に描く
 		queue_->Execute(cameraPos_);
 		queue_->Clear();
 
-		// 1番の書き先を外す（付けたままだと、テクスチャとして読めない）
-		SetRenderTargetToShader(1, -1);
-
-		SetRenderTargetToShader(2, -1);
-		SetRenderTargetToShader(3, -1);
+		// 1～3番の書き先を外す（付けたままだと、テクスチャとして読めない）
+		SetRenderTargetToShader(RT_EMISSIVE, -1);
+		SetRenderTargetToShader(RT_NORMAL, -1);
+		SetRenderTargetToShader(RT_POSITION, -1);
 
 		// ライティングパス：G-Buffer を読んで、光を当てた絵を litScreen_ に書く
 		SetUseTextureToShader(SK_T_GB_NORMAL, normalScreen_);
@@ -321,7 +312,7 @@ namespace sk
 			glow = blur_->Execute(emissiveScreen_, bloom_.spread);
 		}
 
-		// ブルーム：シーンにぼかした光を足して bloomScreen_ に書く
+		// ブルーム：光を当てた絵に、ぼかした光を足して bloomScreen_ に書く
 		int scene = litScreen_;
 		if (bloom_.enabled)
 		{
@@ -333,7 +324,8 @@ namespace sk
 
 			SetUseTextureToShader(SK_T_EMISSIVE, glow);
 			SetDrawScreenKeepCamera(bloomScreen_);
-			bloomAdd_->Draw(litScreen_, desc_.screenWidth, desc_.screenHeight);			SetUseTextureToShader(SK_T_EMISSIVE, -1);
+			bloomAdd_->Draw(litScreen_, desc_.screenWidth, desc_.screenHeight);
+			SetUseTextureToShader(SK_T_EMISSIVE, -1);
 
 			SetDrawMode(prevMode);
 
@@ -349,32 +341,38 @@ namespace sk
 		float scale = 1.0f;
 		float offset = 0.0f;
 
-		if (debugView_ == DebugView::Emissive)
+		switch (debugView_)
 		{
+		case DebugView::Emissive:
 			result = emissiveScreen_;
-		}
-		else if (debugView_ == DebugView::Glow)
-		{
+			break;
+
+		case DebugView::Glow:
 			result = glow;
-		}
-		else if (debugView_ == DebugView::Normal)
-		{
+			break;
+
+		case DebugView::Normal:
 			result = normalScreen_;
 			useDebugEffect = true;
-			scale = 0.5f;            // -1～1 → 0～1
+			scale = 0.5f;             // -1～1 → 0～1
 			offset = 0.5f;
-		}
-		else if (debugView_ == DebugView::Position)
-		{
+			break;
+
+		case DebugView::Position:
 			result = positionScreen_;
 			useDebugEffect = true;
-			scale = 1.0f / 1000.0f;  // -500～500 → 0～1
+			scale = 1.0f / 1000.0f;   // -500～500 → 0～1
 			offset = 0.5f;
-		}
-		else if (debugView_ == DebugView::Albedo)
-		{
+			break;
+
+		case DebugView::Albedo:
 			result = sceneScreen_;
+			break;
+
+		default:
+			break;
 		}
+
 		// 画面に写す
 		SetDrawScreenKeepCamera(DX_SCREEN_BACK);
 		if (useDebugEffect)

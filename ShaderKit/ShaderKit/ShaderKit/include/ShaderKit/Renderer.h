@@ -15,6 +15,7 @@ namespace sk
 	class PostEffectChain;
 	class Blur;
 	class PostEffect;
+
 	// 初期化の設定
 	struct RendererDesc
 	{
@@ -73,7 +74,7 @@ namespace sk
 		void SetDebugView(DebugView view);
 		DebugView GetDebugView(void) const;
 
-		// フレームの始まり：描き先をシーン用スクリーンにして、カメラとライトを GPU に送る
+		// フレームの始まり：G-Buffer を消して描き先にし、カメラとライトを GPU に送る
 		// ※カメラの設定は BeginFrame より前にしておくこと
 		void BeginFrame(const Float3& cameraPos);
 
@@ -88,7 +89,7 @@ namespace sk
 		void SubmitExcluding(int modelHandle, const std::vector<int>& excludeFrames,
 			const Material& material);
 
-		// フレームの終わり：登録されたものを描いて、画面に写す
+		// フレームの終わり：登録されたものを描き、光を当て、ブルームとポストエフェクトをかけて画面に写す
 		void EndFrame(void);
 
 	private:
@@ -103,22 +104,23 @@ namespace sk
 		std::unique_ptr<ShaderCache> shaders_;
 		std::unique_ptr<ConstantBufferBase> frameCB_;
 		std::unique_ptr<RenderQueue> queue_;
-		std::unique_ptr<PostEffectChain> postEffects_;
-		std::unique_ptr<Blur> blur_;   // 光る量をぼかす（ブルーム用）
-		std::unique_ptr<PostEffect> bloomAdd_;   // ぼかした光をシーンに足す
-		std::unique_ptr<PostEffect> debugViewEffect_;   // 確認用：値を色に直して映す
-		std::unique_ptr<PostEffect> lightingEffect_;   // ライティングパス
 		std::vector<std::unique_ptr<Material>> materials_;
 
+		std::unique_ptr<PostEffect> lightingEffect_;    // ライティングパス
+		std::unique_ptr<Blur> blur_;                    // 光る量をぼかす（ブルーム用）
+		std::unique_ptr<PostEffect> bloomAdd_;          // ぼかした光をシーンに足す
+		std::unique_ptr<PostEffect> debugViewEffect_;   // 確認用：値を色に直して映す
+		std::unique_ptr<PostEffectChain> postEffects_;  // ユーザーのポストエフェクト
 
-		int sceneScreen_;   // シーンを描くスクリーン
-		int copyPS_;           // シーンを画面に写すときのシェーダー
-		int emissiveScreen_;   // 光る量を書くスクリーン（1番の書き先。16bit 小数）
-		int bloomScreen_;      // シーンに光を足したものを書くスクリーン
-		int normalScreen_;     // 法線を書くスクリーン（2番の書き先。16bit 小数）
-		int positionScreen_;   // 位置を書くスクリーン（3番の書き先。32bit 小数）
-		int litScreen_;        // 光を当てた結果を書くスクリーン
+		// G-Buffer（0～3番の書き先）
+		int sceneScreen_;      // 0番：光を当てる前の色
+		int emissiveScreen_;   // 1番：光る量（16bit 小数）
+		int normalScreen_;     // 2番：法線（16bit 小数。w：1 なら光を当てる）
+		int positionScreen_;   // 3番：位置（32bit 小数）
+
+		int litScreen_;        // 光を当てた結果
+		int bloomScreen_;      // 光を当てた結果に、ぼかした光を足したもの
+		int copyPS_;           // 最後に画面に写すときのシェーダー
 		DebugView debugView_;  // 最後に画面に写すもの
-
 	};
 }

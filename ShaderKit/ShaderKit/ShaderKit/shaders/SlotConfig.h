@@ -8,8 +8,8 @@
 #define SK_CB_FRAME     4   // カメラ・ライト（1フレーム1回）
 #define SK_CB_MATERIAL  7   // マテリアル個別
 
-// テクスチャのスロット番号（ポストエフェクト用。t0 は前の画像）
-#define SK_T_EMISSIVE   1   // 光る量のスクリーン
+// テクスチャのスロット番号（全画面の処理用。t0 は前の画像）
+#define SK_T_EMISSIVE   1   // ぼかした光（ブルーム・ポストエフェクト用）
 #define SK_T_GB_NORMAL  2   // G-Buffer の法線（ライティングパス用）
 // HLSL 用：数字から register(b4) の "b4" を作る
 #ifndef __cplusplus

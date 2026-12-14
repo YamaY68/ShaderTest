@@ -17,7 +17,7 @@ struct EmissiveOutput
     float4 position : SV_TARGET3;
 };
 
-// 自分で光る（ライトの計算をしない）
+// 自分で光る（光を当てない。G-Buffer に書く）
 EmissiveOutput main(PS_INPUT PSInput)
 {
     float4 texColor = diffuseMapTexture.Sample(diffuseMapSampler, PSInput.uv);
@@ -29,7 +29,7 @@ EmissiveOutput main(PS_INPUT PSInput)
     float3 color = texColor.rgb * g_emissive.rgb * g_emissive.a;
 
     EmissiveOutput output;
-    output.color = float4(color, 1.0f); // ふつうの絵にも光る色で描く
+    output.color = float4(color, 1.0f); // 光る色をそのまま色として書く
     output.emissive = float4(color, 1.0f); // ブルーム用に光る量を残す
     output.normal = float4(0.0f, 0.0f, 0.0f, 0.0f); // w：0 ＝ 光を当てない（光る色のまま出す）
     output.position = float4(PSInput.worldPos, 1.0f);

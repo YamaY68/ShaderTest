@@ -45,10 +45,10 @@ namespace sk
 		return true;
 	}
 
-	int PostEffectChain::Execute(int srcScreen, int emissiveScreen)
+	int PostEffectChain::Execute(int srcScreen, int glowScreen)
 	{
-		// 光る量のスクリーンを t1 にセット（どのエフェクトからも読める）
-		SetUseTextureToShader(SK_T_EMISSIVE, emissiveScreen);
+		// ぼかした光を t1 にセット（どのエフェクトからも読める）
+		SetUseTextureToShader(SK_T_EMISSIVE, glowScreen);
 
 		int src = srcScreen;
 		int next = 0;   // 次に書き込むスクリーンの番号

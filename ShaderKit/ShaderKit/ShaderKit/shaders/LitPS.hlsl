@@ -10,6 +10,8 @@ cbuffer cbMaterial : register(SK_B(SK_CB_MATERIAL))
     float4 g_diffColor; // テクスチャに掛ける色（a：不透明度）
 }
 
+// 半透明用：その場で光を当てる（フォワード）
+// ※不透明なモデルには GBufferPS を使う
 float4 main(PS_INPUT PSInput) : SV_TARGET0
 {
     float4 texColor = diffuseMapTexture.Sample(diffuseMapSampler, PSInput.uv);
