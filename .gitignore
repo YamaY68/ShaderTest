@@ -373,3 +373,5 @@ Log.txt
 AnimationEditor/Library/FBXSDK/2020.3.11/lib/x64/*/*
 !AnimationEditor/Library/FBXSDK/2020.3.11/lib/x64/*/libfbxsdk.lib
 !AnimationEditor/Library/FBXSDK/2020.3.11/lib/x64/*/libfbxsdk.dll
+# ShaderKit：シェーダーのビルドで書き出されるヘッダー（ビルドのたびに作り直される）
+ShaderKit/ShaderKit/ShaderKit/generated/

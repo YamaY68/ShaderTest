@@ -107,6 +107,10 @@
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
     </ClCompile>
+    <FxCompile>
+      <HeaderFileOutput>$(ProjectDir)generated\%(Filename).h</HeaderFileOutput>
+      <VariableName>g_sk_%(Filename)</VariableName>
+    </FxCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -125,6 +129,10 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
+    <FxCompile>
+      <HeaderFileOutput>$(ProjectDir)generated\%(Filename).h</HeaderFileOutput>
+      <VariableName>g_sk_%(Filename)</VariableName>
+    </FxCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -132,6 +140,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Src\Blur.cpp" />
+    <ClCompile Include="Src\EmbeddedShaders.cpp" />
     <ClCompile Include="Src\PostEffect.cpp" />
     <ClCompile Include="Src\PostEffectChain.cpp" />
     <ClCompile Include="Src\ScreenUtil.cpp" />
@@ -146,6 +155,7 @@
     <ClInclude Include="include\ShaderKit\PointLight.h" />
     <ClInclude Include="include\ShaderKit\Surface.h" />
     <ClInclude Include="Src\Blur.h" />
+    <ClInclude Include="Src\EmbeddedShaders.h" />
     <ClInclude Include="include\ShaderKit\ConstantBuffer.h" />
     <ClInclude Include="include\ShaderKit\LightSettings.h" />
     <ClInclude Include="include\ShaderKit\BloomSettings.h" />

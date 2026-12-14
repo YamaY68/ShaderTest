@@ -10,6 +10,7 @@ namespace sk
 	public:
 
 		// baseDir：.cso が置いてあるフォルダ（例 "Data/Shader/"）
+		// ※ライブラリのシェーダーは .lib に埋め込んであり、そちらを先に使う。ファイルから読むのは、それ以外のシェーダーだけ
 		explicit ShaderCache(const std::string& baseDir);
 		~ShaderCache(void);
 

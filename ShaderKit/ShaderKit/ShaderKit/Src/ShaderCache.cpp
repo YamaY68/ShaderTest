@@ -1,5 +1,6 @@
 #include <DxLib.h>
 #include <ShaderKit/ShaderCache.h>
+#include "EmbeddedShaders.h"
 
 namespace sk
 {
@@ -47,15 +48,26 @@ namespace sk
 			return it->second;
 		}
 
-		// 初めてなら読み込む
-		std::string path = baseDir_ + fileName;
-		int handle = isVS
-			? LoadVertexShader(path.c_str())
-			: LoadPixelShader(path.c_str());
+		// 初めてなら読み込む：まずライブラリに埋め込んだものから探し、なければファイルから読む
+		int handle = -1;
+		EmbeddedShader embedded = FindEmbeddedShader(fileName);
+		if (embedded.data != nullptr)
+		{
+			handle = isVS
+				? LoadVertexShaderFromMem(embedded.data, embedded.size)
+				: LoadPixelShaderFromMem(embedded.data, embedded.size);
+		}
+		else
+		{
+			std::string path = baseDir_ + fileName;
+			handle = isVS
+				? LoadVertexShader(path.c_str())
+				: LoadPixelShader(path.c_str());
+		}
 
 		if (handle == -1)
 		{
-			printfDx("[ShaderKit] シェーダーの読み込みに失敗：%s\n", path.c_str());
+			printfDx("[ShaderKit] シェーダーの読み込みに失敗：%s\n", fileName.c_str());
 			return -1;
 		}
 
