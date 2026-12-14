@@ -290,9 +290,8 @@ namespace sk
 
 	void Renderer::EndFrame(void)
 	{
-		// 登録されたものを G-Buffer に描く
-		queue_->Execute(cameraPos_);
-		queue_->Clear();
+		// 不透明を G-Buffer に描く
+		queue_->ExecuteOpaque();
 
 		// 1～3番の書き先を外す（付けたままだと、テクスチャとして読めない）
 		SetRenderTargetToShader(RT_EMISSIVE, -1);
@@ -305,6 +304,14 @@ namespace sk
 		lightingEffect_->Draw(sceneScreen_, desc_.screenWidth, desc_.screenHeight);
 		SetUseTextureToShader(SK_T_GB_NORMAL, -1);
 
+		// 半透明：光を当てた絵の上に、その場で光を当てて描く（フォワード）
+		// 深度は G-Buffer を描いたシーン用スクリーンのものを借りる（奥の不透明な物と前後を合わせる）
+		// ※描き先は litScreen_ のまま
+		SetDrawZBuffer(sceneScreen_);
+		queue_->ExecuteTransparent(cameraPos_);
+		SetDrawZBuffer(DX_SCREEN_BACK);   // 借りるのをやめる（描き先の深度を使う状態に戻す）
+
+		queue_->Clear();
 		// 光る量をぼかす（ブルームがオフでも、確認用に表示するときはぼかす）
 		int glow = -1;
 		if (bloom_.enabled || debugView_ == DebugView::Glow)

@@ -20,14 +20,17 @@ namespace sk
 		}
 	}
 
-	void RenderQueue::Execute(const Float3& cameraPos)
+	void RenderQueue::ExecuteOpaque(void)
 	{
 		// •s“§–¾F“o˜^‡‚É•`‚­
 		for (const auto& item : opaque_)
 		{
 			Draw(item);
 		}
+	}
 
+	void RenderQueue::ExecuteTransparent(const Float3& cameraPos)
+	{
 		// ”¼“§–¾FƒJƒƒ‰‚©‚ç‚Ì‹——£‚ğŒvZ
 		for (auto& item : transparent_)
 		{

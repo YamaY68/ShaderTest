@@ -24,9 +24,11 @@ namespace sk
 		// 登録（マテリアルの描画パスを見て振り分ける）
 		void Add(int model, int frame, const Material& material,
 			const std::vector<int>& excludeFrames = {});
+		// 不透明を登録順に描く（G-Buffer に書く）
+		void ExecuteOpaque(void);
 
-		// 不透明 → 半透明（遠い順）の順に描く
-		void Execute(const Float3& cameraPos);
+		// 半透明をカメラから遠い順に描く（深度は書かない、比較はする）
+		void ExecuteTransparent(const Float3& cameraPos);
 
 		// 登録を全部消す
 		void Clear(void);
