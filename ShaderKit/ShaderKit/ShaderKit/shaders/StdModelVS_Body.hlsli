@@ -1,9 +1,9 @@
 // StdModelVS の本体
 // 形式ごとの小さな .hlsl で VERTEX_INPUT を決めてから、これをインクルードする
 
-#include "Common/VertexToPixelHeader.hlsli"
+#include "SkVertexToPixel.hlsli"
 #include "Common/Vertex/VertexInputType.hlsli"
-#define VS_OUTPUT VertexToPixelLit
+#define VS_OUTPUT SkVertexToPixel
 #include "Common/Vertex/VertexShader3DHeader.hlsli"
 
 // 1つの頂点に影響するボーンの数（形式から決める）
@@ -13,6 +13,13 @@
 #define SK_BONE_NUM 8
 #else
 #define SK_BONE_NUM 1
+#endif
+
+// 接線・従法線を持っている形式か（法線マップ用の形式）
+#if (VERTEX_INPUT == DX_MV1_VERTEX_TYPE_NMAP_1FRAME) || (VERTEX_INPUT == DX_MV1_VERTEX_TYPE_NMAP_4FRAME) || (VERTEX_INPUT == DX_MV1_VERTEX_TYPE_NMAP_8FRAME)
+#define SK_HAS_TANGENT 1
+#else
+#define SK_HAS_TANGENT 0
 #endif
 
 #if SK_BONE_NUM > 1
@@ -53,6 +60,15 @@ void GetLocalWorldMatrix(VS_INPUT VSInput, out float4 m[3])
 #endif
 }
 
+// 向き（法線など）をローカル → ワールドに回す（回転だけ使うので xyz の部分）
+float3 RotateToWorld(float3 v, float4 lw[3])
+{
+    return normalize(float3(
+        dot(v, lw[0].xyz),
+        dot(v, lw[1].xyz),
+        dot(v, lw[2].xyz)));
+}
+
 VS_OUTPUT main(VS_INPUT VSInput)
 {
     VS_OUTPUT ret;
@@ -71,21 +87,20 @@ VS_OUTPUT main(VS_INPUT VSInput)
     ret.svPos = mul(viewPos, g_base.projectionMatrix);
 
     ret.worldPos = worldPos.xyz;
-    ret.vwPos = viewPos.xyz;
     ret.uv = VSInput.uv0.xy;
 
-    // 法線は回転だけ使う（xyz の部分）
-    float3 n = VSInput.norm;
-    ret.normal = normalize(float3(
-        dot(n, lw[0].xyz),
-        dot(n, lw[1].xyz),
-        dot(n, lw[2].xyz)));
+    // 法線・接線・従法線をワールドの向きにする
+    ret.normal = RotateToWorld(VSInput.norm, lw);
+#if SK_HAS_TANGENT
+    ret.tangent = RotateToWorld(VSInput.tan, lw);
+    ret.binormal = RotateToWorld(VSInput.bin, lw);
+#else
+    // 法線マップ用の形式でない：0 にしておく（PS は 0 を見て頂点の法線を使う）
+    ret.tangent = float3(0.0f, 0.0f, 0.0f);
+    ret.binormal = float3(0.0f, 0.0f, 0.0f);
+#endif
 
     ret.diffuse = VSInput.diffuse;
-
-    // 使わないが、出力に含まれているので 0 を入れておく
-    ret.lightDir = float3(0.0f, 0.0f, 0.0f);
-    ret.lightAtPos = float3(0.0f, 0.0f, 0.0f);
 
     return ret;
 }

@@ -1,5 +1,5 @@
-#include "Common/VertexToPixelHeader.hlsli"
-#define PS_INPUT VertexToPixelLit
+#include "SkVertexToPixel.hlsli"
+#define PS_INPUT SkVertexToPixel
 #include "Common/Pixel/PixelShader3DHeader.hlsli"
 #include "SlotConfig.h"
 

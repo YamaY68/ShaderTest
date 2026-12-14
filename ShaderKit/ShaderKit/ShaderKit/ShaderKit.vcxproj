@@ -161,6 +161,7 @@
   <ItemGroup>
     <None Include="shaders\Frame.hlsli" />
     <None Include="shaders\StdModelVS_Body.hlsli" />
+    <None Include="shaders\SkVertexToPixel.hlsli" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shaders\BlurPS.hlsl">
