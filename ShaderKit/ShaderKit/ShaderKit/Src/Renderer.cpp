@@ -45,7 +45,7 @@ namespace sk
 	Renderer::Renderer(void)
 		: initialized_(false), normalMapEnabled_(true), cameraPos_{ 0.0f, 0.0f, 0.0f }, sceneScreen_(-1), copyPS_(-1),
 		emissiveScreen_(-1),
-		bloomScreen_(-1), normalScreen_(-1), positionScreen_(-1){
+		bloomScreen_(-1), normalScreen_(-1), positionScreen_(-1), litScreen_(-1){
 	}
 
 	Renderer::~Renderer(void)
@@ -124,6 +124,17 @@ namespace sk
 		// 確認用の表示に使うもの
 		debugViewEffect_ = std::make_unique<PostEffect>(*shaders_, "DebugViewPS.cso");
 
+
+		// ライティングパスと、その結果を書くスクリーン
+		lightingEffect_ = std::make_unique<PostEffect>(*shaders_, "LightingPS.cso");
+		litScreen_ = MakeScreen(desc_.screenWidth, desc_.screenHeight, FALSE);
+		if (litScreen_ == -1)
+		{
+			printfDx("[ShaderKit] ライティング用スクリーンの作成に失敗\n");
+			Shutdown();
+			return false;
+		}
+
 		// 光を足した結果を書くスクリーン（最後に写す色なので、ふつうのスクリーン）
 		bloomScreen_ = MakeScreen(desc_.screenWidth, desc_.screenHeight, FALSE);
 		if (bloomScreen_ == -1)
@@ -170,11 +181,18 @@ namespace sk
 			positionScreen_ = -1;
 		}
 
+		if (litScreen_ != -1)
+		{
+			DeleteGraph(litScreen_);
+			litScreen_ = -1;
+		}
+
 		// 登録を消してから、Material → 定数バッファ → シェーダーの順に解放
 		postEffects_.reset();   // スクリーンとシェーダーを使っているので先に消す
 		blur_.reset();
 		bloomAdd_.reset();
 		debugViewEffect_.reset();
+		lightingEffect_.reset();
 		queue_.reset();
 		materials_.clear();
 		frameCB_.reset();
@@ -290,6 +308,12 @@ namespace sk
 		SetRenderTargetToShader(2, -1);
 		SetRenderTargetToShader(3, -1);
 
+		// ライティングパス：G-Buffer を読んで、光を当てた絵を litScreen_ に書く
+		SetUseTextureToShader(SK_T_GB_NORMAL, normalScreen_);
+		SetDrawScreenKeepCamera(litScreen_);
+		lightingEffect_->Draw(sceneScreen_, desc_.screenWidth, desc_.screenHeight);
+		SetUseTextureToShader(SK_T_GB_NORMAL, -1);
+
 		// 光る量をぼかす（ブルームがオフでも、確認用に表示するときはぼかす）
 		int glow = -1;
 		if (bloom_.enabled || debugView_ == DebugView::Glow)
@@ -298,7 +322,7 @@ namespace sk
 		}
 
 		// ブルーム：シーンにぼかした光を足して bloomScreen_ に書く
-		int scene = sceneScreen_;
+		int scene = litScreen_;
 		if (bloom_.enabled)
 		{
 			bloomAdd_->SetParams(EmissiveAddParams{ bloom_.strength, { 0.0f, 0.0f, 0.0f } });
@@ -309,8 +333,7 @@ namespace sk
 
 			SetUseTextureToShader(SK_T_EMISSIVE, glow);
 			SetDrawScreenKeepCamera(bloomScreen_);
-			bloomAdd_->Draw(sceneScreen_, desc_.screenWidth, desc_.screenHeight);
-			SetUseTextureToShader(SK_T_EMISSIVE, -1);
+			bloomAdd_->Draw(litScreen_, desc_.screenWidth, desc_.screenHeight);			SetUseTextureToShader(SK_T_EMISSIVE, -1);
 
 			SetDrawMode(prevMode);
 
@@ -348,7 +371,10 @@ namespace sk
 			scale = 1.0f / 1000.0f;  // -500～500 → 0～1
 			offset = 0.5f;
 		}
-
+		else if (debugView_ == DebugView::Albedo)
+		{
+			result = sceneScreen_;
+		}
 		// 画面に写す
 		SetDrawScreenKeepCamera(DX_SCREEN_BACK);
 		if (useDebugEffect)

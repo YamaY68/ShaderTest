@@ -112,5 +112,6 @@
     <FxCompile Include="shaders\BlurPS.hlsl" />
     <FxCompile Include="shaders\GBufferPS.hlsl" />
     <FxCompile Include="shaders\DebugViewPS.hlsl" />
+    <FxCompile Include="shaders\LightingPS.hlsl" />
   </ItemGroup>
 </Project>

@@ -31,14 +31,8 @@ GBufferOutput main(PS_INPUT PSInput)
     float3 N = GetWorldNormal(PSInput);
     float3 albedo = texColor.rgb * g_diffColor.rgb;
 
-    // D-1 ではまだここで光を当てる（D-2 でライティングパスに移す）
-    float3 L = normalize(-g_lightDir.xyz);
-    float NdotL = saturate(dot(N, L));
-    float3 color = albedo * (g_lightColor.rgb * NdotL + g_ambient.rgb);
-
     GBufferOutput output;
-    output.color = float4(color, 1.0f);
-    output.emissive = float4(0.0f, 0.0f, 0.0f, 1.0f); // 光らない
+    output.color = float4(albedo, 1.0f); // 光を当てる前の色（光はライティングパスで当てる）    output.emissive = float4(0.0f, 0.0f, 0.0f, 1.0f); // 光らない
     output.normal = float4(N, 1.0f); // w：1 なら光を当てる（D-2 で使う）
     output.position = float4(PSInput.worldPos, 1.0f);
     return output;

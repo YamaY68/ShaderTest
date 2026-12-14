@@ -10,7 +10,7 @@
 
 // テクスチャのスロット番号（ポストエフェクト用。t0 は前の画像）
 #define SK_T_EMISSIVE   1   // 光る量のスクリーン
-
+#define SK_T_GB_NORMAL  2   // G-Buffer の法線（ライティングパス用）
 // HLSL 用：数字から register(b4) の "b4" を作る
 #ifndef __cplusplus
 #define SK_B_IMPL(n) b##n

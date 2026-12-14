@@ -31,6 +31,7 @@ namespace sk
 		Glow,       // 光る量をぼかしたもの
 		Normal,     // 法線（ワールド）
 		Position,   // 位置（ワールド）
+		Albedo,     // 色（光を当てる前）
 	};
 
 	// 描画全体の窓口
@@ -106,7 +107,9 @@ namespace sk
 		std::unique_ptr<Blur> blur_;   // 光る量をぼかす（ブルーム用）
 		std::unique_ptr<PostEffect> bloomAdd_;   // ぼかした光をシーンに足す
 		std::unique_ptr<PostEffect> debugViewEffect_;   // 確認用：値を色に直して映す
+		std::unique_ptr<PostEffect> lightingEffect_;   // ライティングパス
 		std::vector<std::unique_ptr<Material>> materials_;
+
 
 		int sceneScreen_;   // シーンを描くスクリーン
 		int copyPS_;           // シーンを画面に写すときのシェーダー
@@ -114,6 +117,8 @@ namespace sk
 		int bloomScreen_;      // シーンに光を足したものを書くスクリーン
 		int normalScreen_;     // 法線を書くスクリーン（2番の書き先。16bit 小数）
 		int positionScreen_;   // 位置を書くスクリーン（3番の書き先。32bit 小数）
+		int litScreen_;        // 光を当てた結果を書くスクリーン
 		DebugView debugView_;  // 最後に画面に写すもの
+
 	};
 }

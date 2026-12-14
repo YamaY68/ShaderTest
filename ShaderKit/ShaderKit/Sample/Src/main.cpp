@@ -214,6 +214,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			{
 				renderer.SetDebugView(sk::DebugView::Normal);
 			}
+			else if (view == sk::DebugView::Position)
+			{
+				renderer.SetDebugView(sk::DebugView::Albedo);
+			}
 			else if (view == sk::DebugView::Normal)
 			{
 				renderer.SetDebugView(sk::DebugView::Position);
@@ -309,6 +313,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		else if (renderer.GetDebugView() == sk::DebugView::Position)
 		{
 			viewName = "位置";
+		}
+		else if (renderer.GetDebugView() == sk::DebugView::Albedo)
+		{
+			viewName = "色（光なし）";
 		}
 		DrawFormatString(10, 70, GetColor(255, 255, 0), "[5] 盾：%s  [6] 表示：%s",
 			showShield ? "表示" : "非表示", viewName);
