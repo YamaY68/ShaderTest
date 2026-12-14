@@ -57,7 +57,8 @@ namespace sk
 	}
 
 	Renderer::Renderer(void)
-		: initialized_(false), normalMapEnabled_(true), warnedTooManyLights_(false), cameraPos_{ 0.0f, 0.0f, 0.0f },
+		: initialized_(false), normalMapEnabled_(true), cameraPos_{ 0.0f, 0.0f, 0.0f },
+		warnedTooManyLights_(false),
 		sceneScreen_(-1), emissiveScreen_(-1), normalScreen_(-1), positionScreen_(-1),
 		litScreen_(-1), bloomScreen_(-1), copyPS_(-1), debugView_(DebugView::None)
 	{

@@ -185,6 +185,23 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	};
 	float lightAngle = 0.0f;
 
+	// 点光源の目印：月をとても小さくして、光源の色で光らせる（ブルームもかかる）
+	int lightMarkers[NUM_POINT_LIGHT];
+	sk::Material* markerMats[NUM_POINT_LIGHT];
+	for (int i = 0; i < NUM_POINT_LIGHT; i++)
+	{
+		lightMarkers[i] = MV1DuplicateModel(moonA);
+		MV1SetScale(lightMarkers[i], VGet(0.05f, 0.05f, 0.05f));
+
+		const sk::Float3& c = POINT_COLORS[i];
+		markerMats[i] = &renderer.CreateMaterial("StdModelVS", "EmissivePS.cso");
+		markerMats[i]->SetPSParams(EmissiveParams{ { c.x, c.y, c.z, 2.0f } });
+	}
+
+	// L キー：点光源（と目印）のオン・オフ
+	bool showPointLights = true;
+	bool prevKeyL = false;
+
 	// カメラ
 	VECTOR cameraPos = VGet(0.0f, 0.0f, -500.0f);
 	SetCameraNearFar(1.0f, 10000.0f);
@@ -215,10 +232,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			MV1DetachAnim(player, attachNo);
 			animIndex = (animIndex + 1) % NUM_ANIM;
 			attachNo = MV1AttachAnim(player, AnimIndexInFile(animModels[animIndex]), animModels[animIndex]);
-			// 点光源を回す
 			animTime = 0.0f;
 		}
-			lightAngle += 0.02f;
 		prevKey3 = key3;
 
 		// 4キー：描き方を切り替える
@@ -277,6 +292,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKey0 = key0;
 
+		// L キー：点光源を切り替える
+		bool keyL = CheckHitKey(KEY_INPUT_L) != 0;
+		if (keyL && !prevKeyL)
+		{
+			showPointLights = !showPointLights;
+		}
+		prevKeyL = keyL;
+
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -286,20 +309,31 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		MV1SetAttachAnimTime(player, attachNo, animTime);
 
+		// 点光源を回す
+		lightAngle += 0.02f;
+
 		renderer.BeginFrame({ cameraPos.x, cameraPos.y, cameraPos.z });
 
-		// 点光源：騎士の胸の高さで、周りを等間隔に回す（毎フレーム登録する）
-		VECTOR center = MV1GetPosition(player);
-		for (int i = 0; i < NUM_POINT_LIGHT; i++)
+		// 点光源：騎士の胸の高さで、周りを等間隔に回す（毎フレーム登録する。オフなら登録しない）
+		if (showPointLights)
 		{
-			float a = lightAngle + DX_TWO_PI_F * i / NUM_POINT_LIGHT;
+			VECTOR center = MV1GetPosition(player);
+			for (int i = 0; i < NUM_POINT_LIGHT; i++)
+			{
+				float a = lightAngle + DX_TWO_PI_F * i / NUM_POINT_LIGHT;
+				VECTOR pos = VGet(center.x + cosf(a) * 120.0f, center.y + 100.0f, center.z + sinf(a) * 120.0f);
 
-			sk::PointLight light;
-			light.position = { center.x + cosf(a) * 120.0f, center.y + 100.0f, center.z + sinf(a) * 120.0f };
-			light.color = POINT_COLORS[i];
-			light.intensity = 1.5f;
-			light.range = 250.0f;
-			renderer.SubmitPointLight(light);
+				sk::PointLight light;
+				light.position = { pos.x, pos.y, pos.z };
+				light.color = POINT_COLORS[i];
+				light.intensity = 1.5f;
+				light.range = 250.0f;
+				renderer.SubmitPointLight(light);
+
+				// 目印を光源の場所に置いて描く
+				MV1SetPosition(lightMarkers[i], pos);
+				renderer.Submit(lightMarkers[i], *markerMats[i]);
+			}
 		}
 
 		// わざと半透明を先に登録（それでも最後に描かれるはず）
@@ -331,8 +365,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			showShield ? "表示" : "非表示", DebugViewName(renderer.GetDebugView()));
 		DrawFormatString(10, 90, GetColor(255, 255, 0), "[7] ブルーム：%s  [8][9] 広がり：%.1f",
 			renderer.Bloom().enabled ? "ON" : "OFF", renderer.Bloom().spread);
-		DrawFormatString(10, 110, GetColor(255, 255, 0), "[0] 法線マップ：%s",
-			renderer.IsNormalMapEnabled() ? "ON" : "OFF");
+		DrawFormatString(10, 110, GetColor(255, 255, 0), "[0] 法線マップ：%s  [L] 点光源：%s",
+			renderer.IsNormalMapEnabled() ? "ON" : "OFF",
+			showPointLights ? "ON" : "OFF");
 
 		ScreenFlip();
 	}
@@ -340,6 +375,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	for (int i = 0; i < NUM_ANIM; i++)
 	{
 		MV1DeleteModel(animModels[i]);
+	}
+	for (int i = 0; i < NUM_POINT_LIGHT; i++)
+	{
+		MV1DeleteModel(lightMarkers[i]);
 	}
 	MV1DeleteModel(player);
 	MV1DeleteModel(moonC);
