@@ -162,6 +162,7 @@
   <ItemGroup>
     <None Include="shaders\Frame.hlsli" />
     <None Include="shaders\NormalMap.hlsli" />
+    <None Include="shaders\PointLights.hlsli" />
     <None Include="shaders\StdModelVS_Body.hlsli" />
     <None Include="shaders\SkVertexToPixel.hlsli" />
   </ItemGroup>

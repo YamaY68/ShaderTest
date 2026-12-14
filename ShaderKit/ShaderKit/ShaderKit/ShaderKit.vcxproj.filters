@@ -98,6 +98,7 @@
     <None Include="shaders\StdModelVS_Body.hlsli" />
     <None Include="shaders\SkVertexToPixel.hlsli" />
     <None Include="shaders\NormalMap.hlsli" />
+    <None Include="shaders\PointLights.hlsli" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shaders\LitPS.hlsl" />

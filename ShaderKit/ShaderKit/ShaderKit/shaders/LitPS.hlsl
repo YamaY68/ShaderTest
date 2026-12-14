@@ -4,6 +4,7 @@
 #include "Common/Pixel/PixelShader3DHeader.hlsli"
 #include "Frame.hlsli"
 #include "NormalMap.hlsli"
+#include "PointLights.hlsli"
 
 cbuffer cbMaterial : register(SK_B(SK_CB_MATERIAL))
 {
@@ -25,7 +26,10 @@ float4 main(PS_INPUT PSInput) : SV_TARGET0
     float NdotL = saturate(dot(N, L));
 
     float3 albedo = texColor.rgb * g_diffColor.rgb;
-    float3 color = albedo * (g_lightColor.rgb * NdotL + g_ambient.rgb);
+
+    // 平行光源 ＋ 環境光 ＋ 点光源（ライティングパスと同じ計算）
+    float3 light = g_lightColor.rgb * NdotL + g_ambient.rgb + GetPointLights(N, PSInput.worldPos);
+    float3 color = albedo * light;
 
     return float4(color, texColor.a * g_diffColor.a);
 }
