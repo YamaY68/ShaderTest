@@ -127,9 +127,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// ※縦横で違う拡大をすると法線がおかしくなるので、同じ倍率で大きくする
 	int floorModel = MV1DuplicateModel(moonA);
 	constexpr float FLOOR_SCALE = 10.0f;
-	float moonTop = MV1GetMeshMaxPosition(moonA, 0).y;   // 月のてっぺん（モデルの中の座標）
 	MV1SetScale(floorModel, VGet(FLOOR_SCALE, FLOOR_SCALE, FLOOR_SCALE));
-	MV1SetPosition(floorModel, VGet(0.0f, -100.0f - moonTop * FLOOR_SCALE, -300.0f));
+	MV1SetPosition(floorModel, VGet(0.0f, 0.0f, -300.0f));
+
+	// 高さ 0 に置いたときの、ワールドでのてっぺんの高さを測る（モデルの中のフレームの拡大なども全部かかった値）
+	MV1SetupReferenceMesh(floorModel, -1, TRUE);
+	float floorTop = MV1GetReferenceMesh(floorModel, -1, TRUE).MaxPosition.y;
+	MV1TerminateReferenceMesh(floorModel, -1, TRUE);
+
+	MV1SetPosition(floorModel, VGet(0.0f, -100.0f - floorTop, -300.0f));
 
 	// アニメーション（3キーで切り替え）
 	const char* ANIM_NAMES[] = { "Idle", "Run", "Victory" };
