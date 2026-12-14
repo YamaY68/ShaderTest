@@ -14,7 +14,8 @@ namespace sk
 	// ※シェーダー用の定数バッファは、呼ぶ前にセットしておく
 	void DrawFullscreenQuad(int pixelShader, int srcGraph, int width, int height);
 
-	// 16bit の小数のスクリーンを作る（1 を超える明るさも残せる）
+	// 小数のスクリーンを作る
+	// bitDepth：16 か 32（32 の方が細かいが、メモリを2倍使う）
 	// 失敗したら -1
-	int MakeFloatScreen(int width, int height);
+	int MakeFloatScreen(int width, int height, int bitDepth = 16);
 }

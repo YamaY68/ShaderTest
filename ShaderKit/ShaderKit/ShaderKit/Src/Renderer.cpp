@@ -30,11 +30,22 @@ namespace sk
 			float pad[3];     // 16バイトにそろえるため
 		};
 		static_assert(sizeof(EmissiveAddParams) % 16 == 0, "EmissiveAddParams は16バイトの倍数にしてください");
+
+
+		// DebugViewPS.hlsl の cbDebugView と同じ並び
+		struct DebugViewParams
+		{
+			float scale;    // 掛ける値
+			float offset;   // 足す値
+			float pad[2];   // 16バイトにそろえるため
+		};
+		static_assert(sizeof(DebugViewParams) % 16 == 0, "DebugViewParams は16バイトの倍数にしてください");
 	}
 
 	Renderer::Renderer(void)
 		: initialized_(false), normalMapEnabled_(true), cameraPos_{ 0.0f, 0.0f, 0.0f }, sceneScreen_(-1), copyPS_(-1),
-		emissiveScreen_(-1), bloomScreen_(-1), debugView_(DebugView::None) {
+		emissiveScreen_(-1),
+		bloomScreen_(-1), normalScreen_(-1), positionScreen_(-1){
 	}
 
 	Renderer::~Renderer(void)
@@ -73,6 +84,16 @@ namespace sk
 			return false;
 		}
 
+		// 法線（16bit）と位置（32bit。座標が大きくても細かさが足りるように）のスクリーン
+		normalScreen_ = MakeFloatScreen(desc_.screenWidth, desc_.screenHeight, 16);
+		positionScreen_ = MakeFloatScreen(desc_.screenWidth, desc_.screenHeight, 32);
+		if (normalScreen_ == -1 || positionScreen_ == -1)
+		{
+			printfDx("[ShaderKit] G-Buffer 用スクリーンの作成に失敗\n");
+			Shutdown();
+			return false;
+		}
+
 		// シーンを画面に写すときのシェーダー
 		copyPS_ = shaders_->LoadPS("CopyPS.cso");
 		if (copyPS_ == -1)
@@ -99,6 +120,9 @@ namespace sk
 
 		// ぼかした光をシーンに足すもの
 		bloomAdd_ = std::make_unique<PostEffect>(*shaders_, "EmissiveAdd.cso");
+
+		// 確認用の表示に使うもの
+		debugViewEffect_ = std::make_unique<PostEffect>(*shaders_, "DebugViewPS.cso");
 
 		// 光を足した結果を書くスクリーン（最後に写す色なので、ふつうのスクリーン）
 		bloomScreen_ = MakeScreen(desc_.screenWidth, desc_.screenHeight, FALSE);
@@ -134,10 +158,23 @@ namespace sk
 			bloomScreen_ = -1;
 		}
 
+		if (normalScreen_ != -1)
+		{
+			DeleteGraph(normalScreen_);
+			normalScreen_ = -1;
+		}
+
+		if (positionScreen_ != -1)
+		{
+			DeleteGraph(positionScreen_);
+			positionScreen_ = -1;
+		}
+
 		// 登録を消してから、Material → 定数バッファ → シェーダーの順に解放
 		postEffects_.reset();   // スクリーンとシェーダーを使っているので先に消す
 		blur_.reset();
 		bloomAdd_.reset();
+		debugViewEffect_.reset();
 		queue_.reset();
 		materials_.clear();
 		frameCB_.reset();
@@ -195,6 +232,9 @@ namespace sk
 		// ※ClearDrawScreen は SetBackgroundColor の色で消すので、黒にならないことがある
 		FillGraph(emissiveScreen_, 0, 0, 0, 0);
 
+		FillGraph(normalScreen_, 0, 0, 0, 0);     // w が 0 ＝ 何も描かれていない（光を当てない）
+		FillGraph(positionScreen_, 0, 0, 0, 0);
+
 		// 描き先をシーン用スクリーンにして消す
 		SetDrawScreenKeepCamera(sceneScreen_);
 		ClearDrawScreen();
@@ -202,6 +242,9 @@ namespace sk
 		// 1番の書き先に光る量のスクリーンを付ける（シーンと同時に書けるようになる）
 		// ※SetDrawScreen の後に付ける
 		SetRenderTargetToShader(1, emissiveScreen_);
+
+		SetRenderTargetToShader(2, normalScreen_);
+		SetRenderTargetToShader(3, positionScreen_);
 
 		// カメラとライトを GPU に送る
 		cameraPos_ = cameraPos;
@@ -244,6 +287,9 @@ namespace sk
 		// 1番の書き先を外す（付けたままだと、テクスチャとして読めない）
 		SetRenderTargetToShader(1, -1);
 
+		SetRenderTargetToShader(2, -1);
+		SetRenderTargetToShader(3, -1);
+
 		// 光る量をぼかす（ブルームがオフでも、確認用に表示するときはぼかす）
 		int glow = -1;
 		if (bloom_.enabled || debugView_ == DebugView::Glow)
@@ -275,6 +321,11 @@ namespace sk
 		int result = postEffects_->Execute(scene, glow);
 
 		// 確認用の表示なら、写すものを差しかえる
+		// 法線と位置は負の値があるので「値 × scale ＋ offset」で色に直して映す
+		bool useDebugEffect = false;
+		float scale = 1.0f;
+		float offset = 0.0f;
+
 		if (debugView_ == DebugView::Emissive)
 		{
 			result = emissiveScreen_;
@@ -283,9 +334,31 @@ namespace sk
 		{
 			result = glow;
 		}
+		else if (debugView_ == DebugView::Normal)
+		{
+			result = normalScreen_;
+			useDebugEffect = true;
+			scale = 0.5f;            // -1～1 → 0～1
+			offset = 0.5f;
+		}
+		else if (debugView_ == DebugView::Position)
+		{
+			result = positionScreen_;
+			useDebugEffect = true;
+			scale = 1.0f / 1000.0f;  // -500～500 → 0～1
+			offset = 0.5f;
+		}
 
 		// 画面に写す
 		SetDrawScreenKeepCamera(DX_SCREEN_BACK);
-		DrawFullscreenQuad(copyPS_, result, desc_.screenWidth, desc_.screenHeight);
+		if (useDebugEffect)
+		{
+			debugViewEffect_->SetParams(DebugViewParams{ scale, offset, { 0.0f, 0.0f } });
+			debugViewEffect_->Draw(result, desc_.screenWidth, desc_.screenHeight);
+		}
+		else
+		{
+			DrawFullscreenQuad(copyPS_, result, desc_.screenWidth, desc_.screenHeight);
+		}
 	}
 }

@@ -94,6 +94,7 @@
     <None Include="shaders\Frame.hlsli" />
     <None Include="shaders\StdModelVS_Body.hlsli" />
     <None Include="shaders\SkVertexToPixel.hlsli" />
+    <None Include="shaders\NormalMap.hlsli" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shaders\LitPS.hlsl" />
@@ -109,5 +110,7 @@
     <FxCompile Include="shaders\EmissivePS.hlsl" />
     <FxCompile Include="shaders\EmissiveAdd.hlsl" />
     <FxCompile Include="shaders\BlurPS.hlsl" />
+    <FxCompile Include="shaders\GBufferPS.hlsl" />
+    <FxCompile Include="shaders\DebugViewPS.hlsl" />
   </ItemGroup>
 </Project>

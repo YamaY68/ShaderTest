@@ -129,9 +129,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// 0キー：法線マップを使うか（見比べ用）
 	bool prevKey0 = false;
 	// マテリアル
-	sk::Material& whiteMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
-	sk::Material& redMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
-	sk::Material& glassMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso",
+	sk::Material& whiteMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");
+	sk::Material& redMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");	sk::Material& glassMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso",
 		sk::RenderPass::Transparent);
 
 	whiteMat.SetPSParams(LitParams{ { 1.0f, 1.0f, 1.0f, 1.0f } });
@@ -139,7 +138,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	glassMat.SetPSParams(LitParams{ { 0.5f, 0.7f, 1.0f, 0.5f } });   // 青っぽく半分透ける
 	glassMat.SetBlendMode(DX_BLENDMODE_ALPHA);
 
-	sk::Material& playerMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso");
+	sk::Material& playerMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");
 	playerMat.SetPSParams(LitParams{ { 1.0f, 1.0f, 1.0f, 1.0f } });
 
 	// 剣用：水色に光る
@@ -201,7 +200,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		bool key6 = CheckHitKey(KEY_INPUT_6) != 0;
 		if (key6 && !prevKey6)
 		{
-			// ふつう → 光る量 → ぼかした光 → ふつう …
+			// ふつう → 光る量 → ぼかした光 → 法線 → 位置 → ふつう …
 			sk::DebugView view = renderer.GetDebugView();
 			if (view == sk::DebugView::None)
 			{
@@ -211,12 +210,21 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			{
 				renderer.SetDebugView(sk::DebugView::Glow);
 			}
+			else if (view == sk::DebugView::Glow)
+			{
+				renderer.SetDebugView(sk::DebugView::Normal);
+			}
+			else if (view == sk::DebugView::Normal)
+			{
+				renderer.SetDebugView(sk::DebugView::Position);
+			}
 			else
 			{
 				renderer.SetDebugView(sk::DebugView::None);
 			}
 		}
 		prevKey6 = key6;
+
 
 		// 7キー：ブルームを切り替える
 		bool key7 = CheckHitKey(KEY_INPUT_7) != 0;
@@ -293,6 +301,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		else if (renderer.GetDebugView() == sk::DebugView::Glow)
 		{
 			viewName = "ぼかした光";
+		}
+		else if (renderer.GetDebugView() == sk::DebugView::Normal)
+		{
+			viewName = "法線";
+		}
+		else if (renderer.GetDebugView() == sk::DebugView::Position)
+		{
+			viewName = "位置";
 		}
 		DrawFormatString(10, 70, GetColor(255, 255, 0), "[5] 盾：%s  [6] 表示：%s",
 			showShield ? "表示" : "非表示", viewName);
