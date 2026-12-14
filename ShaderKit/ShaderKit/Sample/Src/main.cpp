@@ -79,7 +79,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	sk::RendererDesc desc;
 	desc.screenWidth = 1280;
 	desc.screenHeight = 720;
-	desc.shaderDir = "Data/Shader/";
+	desc.shaderDir = "Data/Shader/";   // 自分で書いたシェーダー（.cso）を置く場所（ライブラリのシェーダーは .lib に埋め込み済み）
 	if (!renderer.Init(desc))
 	{
 		// printfDx のエラーは ScreenFlip で画面に出るので、見えるようにしてから終わる
