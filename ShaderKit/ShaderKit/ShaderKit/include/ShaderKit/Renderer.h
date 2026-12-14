@@ -6,7 +6,7 @@
 #include "LightSettings.h"
 #include "BloomSettings.h"
 #include "Material.h"
-
+#include "PointLight.h"
 namespace sk
 {
 	class ShaderCache;
@@ -84,6 +84,10 @@ namespace sk
 		// 描画の登録（モデルの一部のフレームだけ）
 		void Submit(int modelHandle, int frameIndex, const Material& material);
 
+		// 点光源の登録（BeginFrame と EndFrame の間で、毎フレーム登録する）
+		// 最大 16 個。それより多い分は無視される
+		void SubmitPointLight(const PointLight& light);
+
 		// 描画の登録（モデル全体から、指定したフレームを除く）
 		// 例：体は剣のフレームを除いて描き、剣は別のマテリアルで Submit する
 		void SubmitExcluding(int modelHandle, const std::vector<int>& excludeFrames,
@@ -103,6 +107,9 @@ namespace sk
 
 		std::unique_ptr<ShaderCache> shaders_;
 		std::unique_ptr<ConstantBufferBase> frameCB_;
+		std::unique_ptr<ConstantBufferBase> lightsCB_;   // 点光源の一覧
+		std::vector<PointLight> pointLights_;           // このフレームに登録された点光源
+		bool warnedTooManyLights_;                      // 「多すぎる」の注意を出したか
 		std::unique_ptr<RenderQueue> queue_;
 		std::vector<std::unique_ptr<Material>> materials_;
 

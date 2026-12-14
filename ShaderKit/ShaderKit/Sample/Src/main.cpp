@@ -1,6 +1,6 @@
 ﻿#include <DxLib.h>
 #include <ShaderKit/ShaderKit.h>
-
+#include <cmath>
 // GBufferPS.hlsl・LitPS.hlsl の cbMaterial と同じ並び
 struct LitParams
 {
@@ -176,6 +176,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	sk::Material& glowMat = renderer.CreateMaterial("StdModelVS", "EmissivePS.cso");
 	glowMat.SetPSParams(EmissiveParams{ { 0.5f, 0.9f, 1.0f, 1.0f } });
 
+	// 点光源（騎士の周りを回る3つ）
+	constexpr int NUM_POINT_LIGHT = 3;
+	const sk::Float3 POINT_COLORS[NUM_POINT_LIGHT] = {
+		{ 1.0f, 0.5f, 0.1f },   // オレンジ
+		{ 0.1f, 0.8f, 1.0f },   // 水色
+		{ 1.0f, 0.2f, 0.8f },   // ピンク
+	};
+	float lightAngle = 0.0f;
+
 	// カメラ
 	VECTOR cameraPos = VGet(0.0f, 0.0f, -500.0f);
 	SetCameraNearFar(1.0f, 10000.0f);
@@ -206,8 +215,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			MV1DetachAnim(player, attachNo);
 			animIndex = (animIndex + 1) % NUM_ANIM;
 			attachNo = MV1AttachAnim(player, AnimIndexInFile(animModels[animIndex]), animModels[animIndex]);
+			// 点光源を回す
 			animTime = 0.0f;
 		}
+			lightAngle += 0.02f;
 		prevKey3 = key3;
 
 		// 4キー：描き方を切り替える
@@ -276,6 +287,20 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		MV1SetAttachAnimTime(player, attachNo, animTime);
 
 		renderer.BeginFrame({ cameraPos.x, cameraPos.y, cameraPos.z });
+
+		// 点光源：騎士の胸の高さで、周りを等間隔に回す（毎フレーム登録する）
+		VECTOR center = MV1GetPosition(player);
+		for (int i = 0; i < NUM_POINT_LIGHT; i++)
+		{
+			float a = lightAngle + DX_TWO_PI_F * i / NUM_POINT_LIGHT;
+
+			sk::PointLight light;
+			light.position = { center.x + cosf(a) * 120.0f, center.y + 100.0f, center.z + sinf(a) * 120.0f };
+			light.color = POINT_COLORS[i];
+			light.intensity = 1.5f;
+			light.range = 250.0f;
+			renderer.SubmitPointLight(light);
+		}
 
 		// わざと半透明を先に登録（それでも最後に描かれるはず）
 		renderer.Submit(moonC, glassMat);

@@ -143,6 +143,7 @@
     <ClCompile Include="Src\Version.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="include\ShaderKit\PointLight.h" />
     <ClInclude Include="Src\Blur.h" />
     <ClInclude Include="include\ShaderKit\ConstantBuffer.h" />
     <ClInclude Include="include\ShaderKit\LightSettings.h" />

@@ -29,6 +29,15 @@ namespace sk
 		};
 		static_assert(sizeof(FrameData) % 16 == 0, "FrameData は16バイトの倍数にしてください");
 
+		// LightingPS.hlsl の cbLights と同じ並び
+		struct LightsData
+		{
+			Float4 info;                                // x：点光源の数
+			Float4 posRange[SK_MAX_POINT_LIGHTS];       // xyz：位置、w：届く範囲
+			Float4 color[SK_MAX_POINT_LIGHTS];          // rgb：色 × 強さ
+		};
+		static_assert(sizeof(LightsData) % 16 == 0, "LightsData は16バイトの倍数にしてください");
+
 		// EmissiveAdd.hlsl の cbEmissiveAdd と同じ並び
 		struct EmissiveAddParams
 		{
@@ -48,7 +57,7 @@ namespace sk
 	}
 
 	Renderer::Renderer(void)
-		: initialized_(false), normalMapEnabled_(true), cameraPos_{ 0.0f, 0.0f, 0.0f },
+		: initialized_(false), normalMapEnabled_(true), warnedTooManyLights_(false), cameraPos_{ 0.0f, 0.0f, 0.0f },
 		sceneScreen_(-1), emissiveScreen_(-1), normalScreen_(-1), positionScreen_(-1),
 		litScreen_(-1), bloomScreen_(-1), copyPS_(-1), debugView_(DebugView::None)
 	{
@@ -69,6 +78,7 @@ namespace sk
 		desc_ = desc;
 		shaders_ = std::make_unique<ShaderCache>(desc_.shaderDir);
 		frameCB_ = std::make_unique<ConstantBufferBase>(sizeof(FrameData));
+		lightsCB_ = std::make_unique<ConstantBufferBase>(sizeof(LightsData));
 		queue_ = std::make_unique<RenderQueue>();
 
 		// ---- G-Buffer ----
@@ -189,7 +199,9 @@ namespace sk
 		queue_.reset();
 		materials_.clear();
 		frameCB_.reset();
+		pointLights_.clear();
 		shaders_.reset();
+		lightsCB_.reset();
 		copyPS_ = -1;   // 本体は shaders_ と一緒に解放済み
 
 		initialized_ = false;
@@ -288,6 +300,21 @@ namespace sk
 		queue_->Add(modelHandle, -1, material, excludeFrames);
 	}
 
+	void Renderer::SubmitPointLight(const PointLight& light)
+	{
+		if (static_cast<int>(pointLights_.size()) >= SK_MAX_POINT_LIGHTS)
+		{
+			// 多すぎる分は無視する（注意は一度だけ）
+			if (!warnedTooManyLights_)
+			{
+				printfDx("[ShaderKit] 点光源が %d 個を超えたので、超えた分は使いません\n", SK_MAX_POINT_LIGHTS);
+				warnedTooManyLights_ = true;
+			}
+			return;
+		}
+		pointLights_.push_back(light);
+	}
+
 	void Renderer::EndFrame(void)
 	{
 		// 不透明を G-Buffer に描く
@@ -298,11 +325,26 @@ namespace sk
 		SetRenderTargetToShader(RT_NORMAL, -1);
 		SetRenderTargetToShader(RT_POSITION, -1);
 
+		// 点光源の一覧を GPU に送る
+		LightsData lights = {};
+		int count = static_cast<int>(pointLights_.size());
+		lights.info = { static_cast<float>(count), 0.0f, 0.0f, 0.0f };
+		for (int i = 0; i < count; i++)
+		{
+			const PointLight& p = pointLights_[i];
+			lights.posRange[i] = { p.position.x, p.position.y, p.position.z, p.range };
+			lights.color[i] = { p.color.x * p.intensity, p.color.y * p.intensity, p.color.z * p.intensity, 1.0f };
+		}
+		lightsCB_->UploadRaw(&lights, sizeof(LightsData));
+		lightsCB_->Bind(ShaderStage::Pixel, SK_CB_LIGHTS);
+
 		// ライティングパス：G-Buffer を読んで、光を当てた絵を litScreen_ に書く
 		SetUseTextureToShader(SK_T_GB_NORMAL, normalScreen_);
+		SetUseTextureToShader(SK_T_GB_POSITION, positionScreen_);
 		SetDrawScreenKeepCamera(litScreen_);
 		lightingEffect_->Draw(sceneScreen_, desc_.screenWidth, desc_.screenHeight);
 		SetUseTextureToShader(SK_T_GB_NORMAL, -1);
+		SetUseTextureToShader(SK_T_GB_POSITION, -1);
 
 		// 半透明：光を当てた絵の上に、その場で光を当てて描く（フォワード）
 		// 深度は G-Buffer を描いたシーン用スクリーンのものを借りる（奥の不透明な物と前後を合わせる）
@@ -312,6 +354,8 @@ namespace sk
 		SetDrawZBuffer(DX_SCREEN_BACK);   // 借りるのをやめる（描き先の深度を使う状態に戻す）
 
 		queue_->Clear();
+		pointLights_.clear();
+
 		// 光る量をぼかす（ブルームがオフでも、確認用に表示するときはぼかす）
 		int glow = -1;
 		if (bloom_.enabled || debugView_ == DebugView::Glow)

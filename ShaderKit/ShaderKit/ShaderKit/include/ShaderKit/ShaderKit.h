@@ -8,7 +8,7 @@
 #include "Renderer.h"
 #include "PostEffect.h"
 #include "PostEffectChain.h"
-
+#include "PointLight.h"
 namespace sk
 {
 	// ライブラリのバージョン（リンク確認用）
