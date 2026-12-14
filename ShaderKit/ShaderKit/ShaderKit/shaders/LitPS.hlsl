@@ -1,5 +1,6 @@
 #include "SkVertexToPixel.hlsli"
 #define PS_INPUT SkVertexToPixel
+#define BUMPMAP 1   // 共通ヘッダーで法線マップ（t1）を宣言させる
 #include "Common/Pixel/PixelShader3DHeader.hlsli"
 #include "Frame.hlsli"
 
