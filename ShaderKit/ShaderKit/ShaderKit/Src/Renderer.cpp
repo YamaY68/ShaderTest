@@ -51,6 +51,7 @@ namespace sk
 		{
 			Float4 lightViewProj[4];   // 光のカメラ（ビュー × 射影）。DxLib の行列の1行ずつ
 			Float4 params;             // x：影を使うか、y：ずらす量、z：シャドウマップの大きさ
+			Float4 params2;            // x：法線の向きに浮かせる量、y：ぼかしの広さ
 		};
 		static_assert(sizeof(ShadowData) % 16 == 0, "ShadowData は16バイトの倍数にしてください");
 
@@ -469,6 +470,11 @@ namespace sk
 		}
 		shadowData.params = { shadow_.enabled ? 1.0f : 0.0f, shadow_.bias,
 			static_cast<float>(desc_.shadowMapSize), 0.0f };
+
+		// 縞模様の対策：調べる位置を、法線の向きにシャドウマップ 1.5 ピクセル分浮かせる
+		// （1ピクセルが何メートルかは、影の範囲の広さ ÷ シャドウマップの大きさ）
+		float texelWorld = shadow_.size / static_cast<float>(desc_.shadowMapSize);
+		shadowData.params2 = { texelWorld * 1.5f, static_cast<float>(shadow_.softness), 0.0f, 0.0f };
 		shadowCB_->UploadRaw(&shadowData, sizeof(ShadowData));
 		shadowCB_->Bind(ShaderStage::Pixel, SK_CB_SHADOW);
 
@@ -480,7 +486,6 @@ namespace sk
 		lightingEffect_->Draw(sceneScreen_, desc_.screenWidth, desc_.screenHeight);
 		SetUseTextureToShader(SK_T_GB_NORMAL, -1);
 		SetUseTextureToShader(SK_T_GB_POSITION, -1);
-		SetUseTextureToShader(SK_T_SHADOW_MAP, -1);
 
 		// 半透明：光を当てた絵の上に、その場で光を当てて描く（フォワード）
 		// 深度は G-Buffer を描いたシーン用スクリーンのものを借りる（奥の不透明な物と前後を合わせる）
@@ -488,6 +493,7 @@ namespace sk
 		SetDrawZBuffer(sceneScreen_);
 		queue_->ExecuteTransparent(cameraPos_);
 		SetDrawZBuffer(DX_SCREEN_BACK);   // 借りるのをやめる（描き先の深度を使う状態に戻す）
+		SetUseTextureToShader(SK_T_SHADOW_MAP, -1);   // シャドウマップは半透明でも使うので、ここで外す
 
 		queue_->Clear();
 		pointLights_.clear();

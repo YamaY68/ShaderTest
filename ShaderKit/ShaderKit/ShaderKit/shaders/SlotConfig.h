@@ -15,7 +15,8 @@
 #define SK_T_EMISSIVE   1   // ぼかした光（ブルーム・ポストエフェクト用）
 #define SK_T_GB_NORMAL  2   // G-Buffer の法線（ライティングパス用）
 #define SK_T_GB_POSITION 3  // G-Buffer の位置（ライティングパス用）
-#define SK_T_SHADOW_MAP 4   // シャドウマップ（ライティングパス用）
+#define SK_T_SHADOW_MAP 11  // シャドウマップ（DxLib の 3D 用が t0～t10 を使うので、その次）
+// ※ゲーム側が Material::SetTexture で追加のテクスチャを使うときは t12 以降にする
 
 // 点光源の最大数（定数バッファの大きさが決まるので、C++ と HLSL で同じ値を使う）
 #define SK_MAX_POINT_LIGHTS 16

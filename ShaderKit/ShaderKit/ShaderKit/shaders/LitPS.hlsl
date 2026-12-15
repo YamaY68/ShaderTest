@@ -5,6 +5,7 @@
 #include "Frame.hlsli"
 #include "NormalMap.hlsli"
 #include "PointLights.hlsli"
+#include "Shadow.hlsli"
 
 cbuffer cbMaterial : register(SK_B(SK_CB_MATERIAL))
 {
@@ -25,10 +26,11 @@ float4 main(PS_INPUT PSInput) : SV_TARGET0
     float3 V = normalize(g_cameraPos.xyz - PSInput.worldPos);
     float4 surface = GetSurface((int)g_surfaceId.x);
 
-    // 平行光源
+    // 平行光源（影の中では届かない。ライティングパスと同じ計算）
     float3 L = normalize(-g_lightDir.xyz);
-    float3 diffuse = g_lightColor.rgb * saturate(dot(N, L));
-    float3 specular = g_lightColor.rgb * Specular(N, L, V, surface);
+    float shadow = GetShadow(PSInput.worldPos, N);
+    float3 diffuse = g_lightColor.rgb * saturate(dot(N, L)) * shadow;
+    float3 specular = g_lightColor.rgb * Specular(N, L, V, surface) * shadow;
 
     // 点光源（ライティングパスと同じ計算）
     AddPointLights(N, PSInput.worldPos, V, surface, diffuse, specular);

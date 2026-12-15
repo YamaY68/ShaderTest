@@ -28,7 +28,7 @@ float4 main(PS_INPUT PSInput) : SV_TARGET0
 
     // ïΩçsåıåπÅiâeÇÃíÜÇ≈ÇÕìÕÇ©Ç»Ç¢Åj
     float3 L = normalize(-g_lightDir.xyz);
-    float shadow = GetShadow(worldPos);
+    float shadow = GetShadow(worldPos, N);
     float3 diffuse = g_lightColor.rgb * saturate(dot(N, L)) * shadow;
     float3 specular = g_lightColor.rgb * Specular(N, L, V, surface) * shadow;
 

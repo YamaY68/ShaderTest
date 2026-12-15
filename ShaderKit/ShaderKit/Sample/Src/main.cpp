@@ -221,6 +221,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// S キー：影のオン・オフ
 	bool prevKeyS = false;
 
+	// P キー：影のぼかしの広さ（0 → 1 → 2 → 0 …）
+	bool prevKeyP = false;
+
 	// 点光源（騎士の周りを回る3つ）
 	constexpr int NUM_POINT_LIGHT = 3;
 	const sk::Float3 POINT_COLORS[NUM_POINT_LIGHT] = {
@@ -362,6 +365,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKeyS = keyS;
 
+		// P キー：影のぼかしの広さを切り替える
+		bool keyP = CheckHitKey(KEY_INPUT_P) != 0;
+		if (keyP && !prevKeyP)
+		{
+			renderer.Shadow().softness = (renderer.Shadow().softness + 1) % 3;
+		}
+		prevKeyP = keyP;
+
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -434,6 +445,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		DrawFormatString(10, 130, GetColor(255, 255, 0), "[K] 騎士の光沢：%s  [S] 影：%s",
 			playerShiny ? "ON" : "OFF",
 			renderer.Shadow().enabled ? "ON" : "OFF");
+		DrawFormatString(10, 150, GetColor(255, 255, 0), "[P] 影のぼかし：%d",
+			renderer.Shadow().softness);
 
 		ScreenFlip();
 	}

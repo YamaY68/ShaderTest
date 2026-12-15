@@ -8,23 +8,28 @@ cbuffer cbShadow : register(SK_B(SK_CB_SHADOW))
 {
     float4 g_lightViewProj[4];   // 光のカメラ（ビュー × 射影）。DxLib の行列の1行ずつ
     float4 g_shadowParams;       // x：影を使うか（1：使う）、y：ずらす量、z：シャドウマップの大きさ
+    float4 g_shadowParams2;      // x：法線の向きに浮かせる量、y：ぼかしの広さ（0～2）
 }
 
 // シャドウマップ（光から一番近い物までの距離）
 Texture2D shadowMapTex : register(SK_T(SK_T_SHADOW_MAP));
 
-// 平行光源がどれだけ届くか（1：届く、0：影の中）
-float GetShadow(float3 worldPos)
+// 平行光源がどれだけ届くか（1：届く、0：影の中、間：境目）
+// worldPos：位置、N：法線（どちらもワールド）
+float GetShadow(float3 worldPos, float3 N)
 {
     if (g_shadowParams.x < 0.5f)
     {
         return 1.0f;
     }
 
+    // 縞模様の対策：法線の向きに少し浮かせた所で調べる（自分自身の影に入らないように）
+    float3 pos = worldPos + N * g_shadowParams2.x;
+
     // ワールド → 光のカメラの射影空間（DxLib の行列は「行ベクトル × 行列」）
-    float4 p = worldPos.x * g_lightViewProj[0]
-             + worldPos.y * g_lightViewProj[1]
-             + worldPos.z * g_lightViewProj[2]
+    float4 p = pos.x * g_lightViewProj[0]
+             + pos.y * g_lightViewProj[1]
+             + pos.z * g_lightViewProj[2]
              + g_lightViewProj[3];
     p.xyz /= p.w;   // 平行投影なので w は 1 だが、念のため
 
@@ -37,13 +42,29 @@ float GetShadow(float3 worldPos)
         return 1.0f;
     }
 
-    // ピクセルの番号で直接読む（サンプラーがいらない）
-    float size = g_shadowParams.z;
-    int2 texel = min((int2)(uv * size), (int2)(size - 1.0f));
-    float nearest = shadowMapTex.Load(int3(texel, 0)).r;
+    // まわりのピクセルも調べて、光が届いた割合を返す（PCF：境目がなめらかになる）
+    int size = (int)g_shadowParams.z;
+    int2 center = min((int2)(uv * size), int2(size - 1, size - 1));
+    int radius = clamp((int)g_shadowParams2.y, 0, 2);
+    float depth = p.z - g_shadowParams.y;
 
-    // 自分のほうが光から遠ければ、手前に何かある ＝ 影の中
-    return (p.z - g_shadowParams.y > nearest) ? 0.0f : 1.0f;
+    float lit = 0.0f;
+    int count = 0;
+    [loop]
+    for (int y = -radius; y <= radius; y++)
+    {
+        [loop]
+        for (int x = -radius; x <= radius; x++)
+        {
+            int2 texel = clamp(center + int2(x, y), int2(0, 0), int2(size - 1, size - 1));
+            float nearest = shadowMapTex.Load(int3(texel, 0)).r;
+
+            // 自分のほうが光から遠くなければ、光が届く
+            lit += (depth > nearest) ? 0.0f : 1.0f;
+            count++;
+        }
+    }
+    return lit / count;
 }
 
 #endif
