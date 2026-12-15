@@ -1,61 +1,227 @@
 ﻿#include <DxLib.h>
 #include <ShaderKit/ShaderKit.h>
 #include <cmath>
+#include <cstring>
 
-// GBufferPS.hlsl・LitPS.hlsl の cbMaterial と同じ並び
-struct LitParams
+namespace
 {
-	FLOAT4 diffColor;    // テクスチャに掛ける色（a：不透明度）
-};
+	// ---- シェーダーに送るパラメータ（HLSL の cbuffer と同じ並び） ----
 
-// Vignette.hlsl の cbVignette と同じ並び
-struct VignetteParams
-{
-	float strength;   // 暗くする強さ（0〜1）
-	float radius;     // 暗くなり始める距離（中心から角までを 1）
-	float softness;   // 暗くなりきるまでの幅
-	float pad;        // 16バイトにそろえるため
-};
-
-// EmissivePS.hlsl の cbMaterial と同じ並び
-struct EmissiveParams
-{
-	FLOAT4 emissive;   // rgb：光る色、a：強さ
-};
-
-// アニメーションのファイルの中で使う番号（2つ以上入っていたら 1 番。0 番は止まったポーズのため）
-int AnimIndexInFile(int animModel)
-{
-	return (MV1GetAnimNum(animModel) > 1) ? 1 : 0;
-}
-
-// 確認用の表示の次のもの（ふつう → 光る量 → ぼかした光 → 法線 → 位置 → 色 → ふつう …）
-sk::DebugView NextDebugView(sk::DebugView view)
-{
-	switch (view)
+	// GBufferPS.hlsl・LitPS.hlsl の cbMaterial と同じ並び
+	struct LitParams
 	{
-	case sk::DebugView::None:     return sk::DebugView::Emissive;
-	case sk::DebugView::Emissive: return sk::DebugView::Glow;
-	case sk::DebugView::Glow:     return sk::DebugView::Normal;
-	case sk::DebugView::Normal:   return sk::DebugView::Position;
-	case sk::DebugView::Position: return sk::DebugView::Albedo;
-	case sk::DebugView::Albedo:   return sk::DebugView::ShadowMap;
-	default:                      return sk::DebugView::None;
+		FLOAT4 diffColor;    // テクスチャに掛ける色（a：不透明度）
+	};
+
+	// Vignette.hlsl の cbVignette と同じ並び
+	struct VignetteParams
+	{
+		float strength;   // 暗くする強さ（0〜1）
+		float radius;     // 暗くなり始める距離（中心から角までを 1）
+		float softness;   // 暗くなりきるまでの幅
+		float pad;        // 16バイトにそろえるため
+	};
+
+	// EmissivePS.hlsl の cbMaterial と同じ並び
+	struct EmissiveParams
+	{
+		FLOAT4 emissive;   // rgb：光る色、a：強さ
+	};
+
+	// ---- キー入力 ----
+
+	// キーを「押した瞬間」だけ知るためのもの（押しっぱなしでは1回だけ反応する）
+	// 毎フレーム最初に Update を1回呼び、そのあと Pressed で調べる
+	class KeyInput
+	{
+	public:
+
+		void Update(void)
+		{
+			std::memcpy(prev_, now_, sizeof(now_));
+			GetHitKeyStateAll(now_);
+		}
+
+		// このフレームで押されたか（前のフレームは離していた）
+		bool Pressed(int key) const
+		{
+			return now_[key] != 0 && prev_[key] == 0;
+		}
+
+	private:
+
+		char now_[256] = {};
+		char prev_[256] = {};
+	};
+
+	// ---- 騎士のモデル ----
+
+	// このモデルは、フレームの名前と中身がずれているので、中身から決めた番号を使う（F キーで番号の場所が見られる）
+	constexpr int SWORD_FRAME = 72;
+	constexpr int SHIELD_FRAME = 71;
+
+	// 騎士の体を表すカプセル（フレームの番号から番号まで、と半径）
+	// ※番号は F キーの表示で調べたもの。半径は体より少し細めにする（自分の影で体が黒くならないように）
+	struct BoneCapsule
+	{
+		int frameA;
+		int frameB;
+		float radius;
+	};
+	const BoneCapsule BODY_CAPSULES[] = {
+		{ 0, 3, 18.0f },    // 胴（腰 → 背骨の上）
+		{ 4, 6, 10.0f },    // 首 → 頭
+		{ 10, 11, 7.0f },   // 画面右の上腕（肩 → 肘）
+		{ 11, 12, 6.0f },   // 画面右の前腕（肘 → 手首）
+		{ 35, 36, 7.0f },   // 画面左の上腕
+		{ 36, 37, 6.0f },   // 画面左の前腕
+		{ 59, 60, 9.0f },   // 画面右の太もも（股 → 膝）
+		{ 60, 61, 7.0f },   // 画面右のすね（膝 → 足首）
+		{ 64, 65, 9.0f },   // 画面左の太もも
+		{ 65, 66, 7.0f },   // 画面左のすね
+	};
+
+	// アニメーション（3キーで切り替え）
+	constexpr int NUM_ANIM = 3;
+	const char* const ANIM_NAMES[NUM_ANIM] = { "Idle", "Run", "Victory" };
+	const char* const ANIM_PATHS[NUM_ANIM] = {
+		"Data/Model/Player/Idle.mv1",
+		"Data/Model/Player/Run.mv1",
+		"Data/Model/Player/Victory.mv1",
+	};
+
+	// アニメーションのファイルの中で使う番号（2つ以上入っていたら 1 番。0 番は止まったポーズのため）
+	int AnimIndexInFile(int animModel)
+	{
+		return (MV1GetAnimNum(animModel) > 1) ? 1 : 0;
 	}
-}
 
-// 確認用の表示の名前
-const char* DebugViewName(sk::DebugView view)
-{
-	switch (view)
+	// 骨に沿ったカプセルで、騎士の体の影を登録する（骨の位置はアニメーションで動くので、毎フレーム作り直す）
+	void SubmitBodyCapsules(sk::Renderer& renderer, int player)
 	{
-	case sk::DebugView::Emissive: return "光る量";
-	case sk::DebugView::Glow:     return "ぼかした光";
-	case sk::DebugView::Normal:   return "法線";
-	case sk::DebugView::Position: return "位置";
-	case sk::DebugView::Albedo:   return "色（光なし）";
-	case sk::DebugView::ShadowMap: return "シャドウマップ";
-	default:                      return "ふつう";
+		for (const BoneCapsule& bone : BODY_CAPSULES)
+		{
+			VECTOR a = MV1GetFramePosition(player, bone.frameA);
+			VECTOR b = MV1GetFramePosition(player, bone.frameB);
+
+			sk::ShadowCapsule capsule;
+			capsule.a = { a.x, a.y, a.z };
+			capsule.b = { b.x, b.y, b.z };
+			capsule.radius = bone.radius;
+			renderer.SubmitShadowCapsule(capsule);
+		}
+	}
+
+	// ---- 点光源 ----
+
+	// 騎士の周りを回る3つ
+	constexpr int NUM_POINT_LIGHT = 3;
+	const sk::Float3 POINT_COLORS[NUM_POINT_LIGHT] = {
+		{ 1.0f, 0.5f, 0.1f },   // オレンジ
+		{ 0.1f, 0.8f, 1.0f },   // 水色
+		{ 1.0f, 0.2f, 0.8f },   // ピンク
+	};
+
+	// ---- 確認用の表示 ----
+
+	// 確認用の表示の次のもの（ふつう → 光る量 → ぼかした光 → 法線 → 位置 → 色 → シャドウマップ → ふつう …）
+	sk::DebugView NextDebugView(sk::DebugView view)
+	{
+		switch (view)
+		{
+		case sk::DebugView::None:     return sk::DebugView::Emissive;
+		case sk::DebugView::Emissive: return sk::DebugView::Glow;
+		case sk::DebugView::Glow:     return sk::DebugView::Normal;
+		case sk::DebugView::Normal:   return sk::DebugView::Position;
+		case sk::DebugView::Position: return sk::DebugView::Albedo;
+		case sk::DebugView::Albedo:   return sk::DebugView::ShadowMap;
+		default:                      return sk::DebugView::None;
+		}
+	}
+
+	// 確認用の表示の名前
+	const char* DebugViewName(sk::DebugView view)
+	{
+		switch (view)
+		{
+		case sk::DebugView::Emissive:  return "光る量";
+		case sk::DebugView::Glow:      return "ぼかした光";
+		case sk::DebugView::Normal:    return "法線";
+		case sk::DebugView::Position:  return "位置";
+		case sk::DebugView::Albedo:    return "色（光なし）";
+		case sk::DebugView::ShadowMap: return "シャドウマップ";
+		default:                       return "ふつう";
+		}
+	}
+
+	// フレームの番号を、その場所に表示する（カプセルを作るときに、どの番号がどこかを調べる用）
+	void DrawFrameNumbers(int model)
+	{
+		int frameNum = MV1GetFrameNum(model);
+		for (int i = 0; i < frameNum; i++)
+		{
+			// フレームのワールドの位置 → 画面の位置（z が 0～1 の間なら、カメラの前にある）
+			VECTOR screen = ConvWorldPosToScreenPos(MV1GetFramePosition(model, i));
+			if (screen.z > 0.0f && screen.z < 1.0f)
+			{
+				DrawCircle(static_cast<int>(screen.x), static_cast<int>(screen.y), 2, GetColor(255, 0, 0), TRUE);
+				DrawFormatString(static_cast<int>(screen.x) + 4, static_cast<int>(screen.y) - 8,
+					GetColor(255, 255, 255), "%d", i);
+			}
+		}
+	}
+
+	// 騎士のカプセルを線で表示する（Z バッファを使わないので、体の上に重ねて見える）
+	void DrawBodyCapsules(int player)
+	{
+		for (const BoneCapsule& bone : BODY_CAPSULES)
+		{
+			DrawCapsule3D(MV1GetFramePosition(player, bone.frameA), MV1GetFramePosition(player, bone.frameB),
+				bone.radius, 8, GetColor(0, 255, 0), GetColor(0, 0, 0), FALSE);
+		}
+	}
+
+	// キーで切り替える状態（ShaderKit の設定に入っていないもの）
+	struct Toggles
+	{
+		int animIndex = 0;              // 3キー：アニメーション
+		bool useShaderKit = true;       // 4キー：ShaderKit で描くか、DxLib の標準で描くか（形の見比べ用）
+		bool showShield = true;         // 5キー：盾を表示するか（DxLib の非表示が効くかの確認）
+		bool showPointLights = true;    // L キー：点光源（と目印）
+		bool playerShiny = true;        // K キー：騎士の光沢
+		bool capsuleShadow = false;     // C キー：騎士の影を「カプセル」にするか（false ならシャドウマップ）
+		bool showFrames = false;        // F キー：騎士のフレームの番号
+		bool showCapsules = false;      // V キー：騎士のカプセルの線
+	};
+
+	const char* OnOff(bool on)
+	{
+		return on ? "ON" : "OFF";
+	}
+
+	// 左上の説明（キーと、今の状態）
+	void DrawHelp(sk::Renderer& renderer, const Toggles& t,
+		const sk::PostEffect& monotone, const sk::PostEffect& vignette)
+	{
+		const unsigned int YELLOW = GetColor(255, 255, 0);
+
+		DrawFormatString(10, 10, GetColor(255, 255, 255), "%s", sk::GetVersion());
+		DrawFormatString(10, 30, YELLOW, "[1] モノクロ：%s  [2] ビネット：%s",
+			OnOff(monotone.IsEnabled()), OnOff(vignette.IsEnabled()));
+		DrawFormatString(10, 50, YELLOW, "[3] アニメ：%s  [4] 描き方：%s",
+			ANIM_NAMES[t.animIndex], t.useShaderKit ? "ShaderKit" : "DxLib標準");
+		DrawFormatString(10, 70, YELLOW, "[5] 盾：%s  [6] 表示：%s",
+			t.showShield ? "表示" : "非表示", DebugViewName(renderer.GetDebugView()));
+		DrawFormatString(10, 90, YELLOW, "[7] ブルーム：%s  [8][9] 広がり：%.1f",
+			OnOff(renderer.Bloom().enabled), renderer.Bloom().spread);
+		DrawFormatString(10, 110, YELLOW, "[0] 法線マップ：%s  [L] 点光源：%s",
+			OnOff(renderer.IsNormalMapEnabled()), OnOff(t.showPointLights));
+		DrawFormatString(10, 130, YELLOW, "[K] 騎士の光沢：%s  [S] 影：%s",
+			OnOff(t.playerShiny), OnOff(renderer.Shadow().enabled));
+		DrawFormatString(10, 150, YELLOW, "[P] 影のぼかし：%d  [C] 騎士の影：%s",
+			renderer.Shadow().softness, t.capsuleShadow ? "カプセル" : "シャドウマップ");
+		DrawFormatString(10, 170, YELLOW, "[F] フレームの番号：%s  [V] カプセルの線：%s",
+			OnOff(t.showFrames), OnOff(t.showCapsules));
 	}
 }
 
@@ -108,11 +274,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	monotone.SetEnabled(false);
 	vignette.SetEnabled(false);
 
-	// キーを押した瞬間だけ切り替えるため、前のフレームの状態を持っておく
-	bool prevKey1 = false;
-	bool prevKey2 = false;
+	// ---- モデル ----
 
-	// モデル読み込み（3つ）
+	// 月（3つ）
 	int moonA = MV1LoadModel("Data/Model/Moon/Moon.mv1");
 	int moonB = MV1DuplicateModel(moonA);
 	int moonC = MV1DuplicateModel(moonA);
@@ -120,7 +284,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	MV1SetPosition(moonB, VGet(150.0f, 0.0f, 0.0f));
 	MV1SetPosition(moonC, VGet(0.0f, 0.0f, -150.0f));   // 2つの間の手前
 
-	// Player（手前に置く）
+	// 騎士（手前に置く）
 	int player = MV1LoadModel("Data/Model/Player/Player.mv1");
 	MV1SetPosition(player, VGet(0.0f, -100.0f, -300.0f));
 
@@ -138,48 +302,19 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	MV1SetPosition(floorModel, VGet(0.0f, -100.0f - floorTop, -300.0f));
 
-	// アニメーション（3キーで切り替え）
-	const char* ANIM_NAMES[] = { "Idle", "Run", "Victory" };
-	const char* ANIM_PATHS[] = {
-		"Data/Model/Player/Idle.mv1",
-		"Data/Model/Player/Run.mv1",
-		"Data/Model/Player/Victory.mv1",
-	};
-	constexpr int NUM_ANIM = 3;
+	// アニメーション
+	Toggles toggles;
 	int animModels[NUM_ANIM];
 	for (int i = 0; i < NUM_ANIM; i++)
 	{
 		animModels[i] = MV1LoadModel(ANIM_PATHS[i]);
 	}
-	int animIndex = 0;
-	int attachNo = MV1AttachAnim(player, AnimIndexInFile(animModels[animIndex]), animModels[animIndex]);
+	int attachNo = MV1AttachAnim(player, AnimIndexInFile(animModels[toggles.animIndex]), animModels[toggles.animIndex]);
 	float animTime = 0.0f;
 
-	// 4キー：ShaderKit で描くか、DxLib の標準で描くか（形の見比べ用）
-	bool useShaderKit = true;
-	bool prevKey3 = false;
-	bool prevKey4 = false;
+	// ---- マテリアルと質感 ----
 
-	// 剣と盾のフレーム
-	// このモデルは、フレームの名前と中身がずれているので、中身から決めた番号を使う（F キーで番号の場所が見られる）
-	int swordFrame = 72;
-	int shieldFrame = 71;
-	// 5キー：盾を隠す（DxLib の非表示が効くかの確認）
-	bool showShield = true;
-	bool prevKey5 = false;
-
-	// 6キー：確認用の表示を切り替える
-	bool prevKey6 = false;
-
-	// 7キー：ブルームのオン・オフ、8・9キー：ブルームの広がり
-	bool prevKey7 = false;
-	bool prevKey8 = false;
-	bool prevKey9 = false;
-
-	// 0キー：法線マップを使うか（見比べ用）
-	bool prevKey0 = false;
-
-	// マテリアル（不透明は GBufferPS、半透明は LitPS）
+	// 月（不透明は GBufferPS、半透明は LitPS）
 	sk::Material& whiteMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");
 	sk::Material& redMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");
 	sk::Material& glassMat = renderer.CreateMaterial("StdModelVS", "LitPS.cso",
@@ -190,6 +325,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	glassMat.SetPSParams(LitParams{ { 0.5f, 0.7f, 1.0f, 0.5f } });   // 青っぽく半分透ける
 	glassMat.SetBlendMode(DX_BLENDMODE_ALPHA);
 
+	// 騎士
 	sk::Material& playerMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");
 	playerMat.SetPSParams(LitParams{ { 1.0f, 1.0f, 1.0f, 1.0f } });
 
@@ -216,56 +352,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	playerMat.SetSurfaceId(metalId);
 	glassMat.SetSurfaceId(glossyId);
 
-	// K キー：騎士の光沢を切り替える（見比べ用）
-	bool playerShiny = true;
-	bool prevKeyK = false;
+	// ---- 点光源 ----
 
-	// S キー：影のオン・オフ
-	bool prevKeyS = false;
-
-	// P キー：影のぼかしの広さ（0 → 1 → 2 → 0 …）
-	bool prevKeyP = false;
-
-	// C キー：騎士の影を「シャドウマップ」と「カプセル」で切り替える（見比べ用）
-	bool capsuleShadow = false;
-	bool prevKeyC = false;
-
-	// F キー：騎士のフレームの番号を、その場所に表示する（カプセルを作るときに、どの番号がどこかを調べる用）
-	bool showFrames = false;
-	bool prevKeyF = false;
-
-	// 騎士の体を表すカプセル（フレームの番号から番号まで、と半径）
-	// ※番号は F キーの表示で調べたもの。半径は体より少し細めにする（自分の影で体が黒くならないように）
-	struct BoneCapsule
-	{
-		int frameA;
-		int frameB;
-		float radius;
-	};
-	const BoneCapsule BODY_CAPSULES[] = {
-		{ 0, 3, 18.0f },    // 胴（腰 → 背骨の上）
-		{ 4, 6, 10.0f },    // 首 → 頭
-		{ 10, 11, 7.0f },   // 画面右の上腕（肩 → 肘）
-		{ 11, 12, 6.0f },   // 画面右の前腕（肘 → 手首）
-		{ 35, 36, 7.0f },   // 画面左の上腕
-		{ 36, 37, 6.0f },   // 画面左の前腕
-		{ 59, 60, 9.0f },   // 画面右の太もも（股 → 膝）
-		{ 60, 61, 7.0f },   // 画面右のすね（膝 → 足首）
-		{ 64, 65, 9.0f },   // 画面左の太もも
-		{ 65, 66, 7.0f },   // 画面左のすね
-	};
-
-	// V キー：カプセルを線で表示する（番号と半径が体に合っているかを見る用）
-	bool showCapsules = false;
-	bool prevKeyV = false;
-
-	// 点光源（騎士の周りを回る3つ）
-	constexpr int NUM_POINT_LIGHT = 3;
-	const sk::Float3 POINT_COLORS[NUM_POINT_LIGHT] = {
-		{ 1.0f, 0.5f, 0.1f },   // オレンジ
-		{ 0.1f, 0.8f, 1.0f },   // 水色
-		{ 1.0f, 0.2f, 0.8f },   // ピンク
-	};
 	float lightAngle = 0.0f;
 
 	// 点光源の目印：月をとても小さくして、光源の色で光らせる（ブルームもかかる）
@@ -282,159 +370,122 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		markerMats[i]->SetCastShadow(false);   // 光っている玉なので影を落とさない
 	}
 
-	// L キー：点光源（と目印）のオン・オフ
-	bool showPointLights = true;
-	bool prevKeyL = false;
-
 	// カメラ
 	VECTOR cameraPos = VGet(0.0f, 0.0f, -500.0f);
 	SetCameraNearFar(1.0f, 10000.0f);
 	SetCameraPositionAndTarget_UpVecY(cameraPos, VGet(0.0f, 0.0f, 0.0f));
 
+	KeyInput keys;
+
 	while (ProcessMessage() == 0 && CheckHitKey(KEY_INPUT_ESCAPE) == 0)
 	{
 		ClearDrawScreen();
 
-		// 1キー：モノクロ、2キー：ビネット（押した瞬間に切り替え）
-		bool key1 = CheckHitKey(KEY_INPUT_1) != 0;
-		bool key2 = CheckHitKey(KEY_INPUT_2) != 0;
-		if (key1 && !prevKey1)
+		// ---- キーで切り替える（押した瞬間だけ） ----
+		keys.Update();
+
+		// 1キー：モノクロ、2キー：ビネット
+		if (keys.Pressed(KEY_INPUT_1))
 		{
 			monotone.SetEnabled(!monotone.IsEnabled());
 		}
-		if (key2 && !prevKey2)
+		if (keys.Pressed(KEY_INPUT_2))
 		{
 			vignette.SetEnabled(!vignette.IsEnabled());
 		}
-		prevKey1 = key1;
-		prevKey2 = key2;
 
 		// 3キー：アニメーションを切り替える
-		bool key3 = CheckHitKey(KEY_INPUT_3) != 0;
-		if (key3 && !prevKey3)
+		if (keys.Pressed(KEY_INPUT_3))
 		{
 			MV1DetachAnim(player, attachNo);
-			animIndex = (animIndex + 1) % NUM_ANIM;
-			attachNo = MV1AttachAnim(player, AnimIndexInFile(animModels[animIndex]), animModels[animIndex]);
+			toggles.animIndex = (toggles.animIndex + 1) % NUM_ANIM;
+			attachNo = MV1AttachAnim(player, AnimIndexInFile(animModels[toggles.animIndex]), animModels[toggles.animIndex]);
 			animTime = 0.0f;
 		}
-		prevKey3 = key3;
 
 		// 4キー：描き方を切り替える
-		bool key4 = CheckHitKey(KEY_INPUT_4) != 0;
-		if (key4 && !prevKey4)
+		if (keys.Pressed(KEY_INPUT_4))
 		{
-			useShaderKit = !useShaderKit;
+			toggles.useShaderKit = !toggles.useShaderKit;
 		}
-		prevKey4 = key4;
 
 		// 5キー：盾を隠す（DxLib の非表示が効くかの確認）
-		bool key5 = CheckHitKey(KEY_INPUT_5) != 0;
-		if (key5 && !prevKey5)
+		if (keys.Pressed(KEY_INPUT_5))
 		{
-			showShield = !showShield;
-			MV1SetFrameVisible(player, shieldFrame, showShield ? TRUE : FALSE);
+			toggles.showShield = !toggles.showShield;
+			MV1SetFrameVisible(player, SHIELD_FRAME, toggles.showShield ? TRUE : FALSE);
 		}
-		prevKey5 = key5;
 
 		// 6キー：確認用の表示を切り替える
-		bool key6 = CheckHitKey(KEY_INPUT_6) != 0;
-		if (key6 && !prevKey6)
+		if (keys.Pressed(KEY_INPUT_6))
 		{
 			renderer.SetDebugView(NextDebugView(renderer.GetDebugView()));
 		}
-		prevKey6 = key6;
 
-		// 7キー：ブルームを切り替える
-		bool key7 = CheckHitKey(KEY_INPUT_7) != 0;
-		if (key7 && !prevKey7)
+		// 7キー：ブルームを切り替える、8キー：広がりを小さく、9キー：大きく（0.5 ずつ。0.5～8.0）
+		if (keys.Pressed(KEY_INPUT_7))
 		{
 			renderer.Bloom().enabled = !renderer.Bloom().enabled;
 		}
-		prevKey7 = key7;
-
-		// 8キー：広がりを小さく、9キー：大きく（0.5 ずつ。0.5～8.0）
-		bool key8 = CheckHitKey(KEY_INPUT_8) != 0;
-		bool key9 = CheckHitKey(KEY_INPUT_9) != 0;
 		float& spread = renderer.Bloom().spread;
-		if (key8 && !prevKey8 && spread > 0.5f)
+		if (keys.Pressed(KEY_INPUT_8) && spread > 0.5f)
 		{
 			spread -= 0.5f;
 		}
-		if (key9 && !prevKey9 && spread < 8.0f)
+		if (keys.Pressed(KEY_INPUT_9) && spread < 8.0f)
 		{
 			spread += 0.5f;
 		}
-		prevKey8 = key8;
-		prevKey9 = key9;
 
 		// 0キー：法線マップを切り替える
-		bool key0 = CheckHitKey(KEY_INPUT_0) != 0;
-		if (key0 && !prevKey0)
+		if (keys.Pressed(KEY_INPUT_0))
 		{
 			renderer.SetNormalMapEnabled(!renderer.IsNormalMapEnabled());
 		}
-		prevKey0 = key0;
 
 		// L キー：点光源を切り替える
-		bool keyL = CheckHitKey(KEY_INPUT_L) != 0;
-		if (keyL && !prevKeyL)
+		if (keys.Pressed(KEY_INPUT_L))
 		{
-			showPointLights = !showPointLights;
+			toggles.showPointLights = !toggles.showPointLights;
 		}
-		prevKeyL = keyL;
 
 		// K キー：騎士の光沢を切り替える（標準＝0番 と 金属 を入れ替える）
-		bool keyK = CheckHitKey(KEY_INPUT_K) != 0;
-		if (keyK && !prevKeyK)
+		if (keys.Pressed(KEY_INPUT_K))
 		{
-			playerShiny = !playerShiny;
-			playerMat.SetSurfaceId(playerShiny ? metalId : 0);
+			toggles.playerShiny = !toggles.playerShiny;
+			playerMat.SetSurfaceId(toggles.playerShiny ? metalId : 0);
 		}
-		prevKeyK = keyK;
 
-		// S キー：影のオン・オフ
-		bool keyS = CheckHitKey(KEY_INPUT_S) != 0;
-		if (keyS && !prevKeyS)
+		// S キー：影のオン・オフ、P キー：影のぼかしの広さ（0 → 1 → 2 → 0 …）
+		if (keys.Pressed(KEY_INPUT_S))
 		{
 			renderer.Shadow().enabled = !renderer.Shadow().enabled;
 		}
-		prevKeyS = keyS;
-
-		// P キー：影のぼかしの広さを切り替える
-		bool keyP = CheckHitKey(KEY_INPUT_P) != 0;
-		if (keyP && !prevKeyP)
+		if (keys.Pressed(KEY_INPUT_P))
 		{
 			renderer.Shadow().softness = (renderer.Shadow().softness + 1) % 3;
 		}
-		prevKeyP = keyP;
 
 		// C キー：騎士の影の付け方を切り替える
 		// カプセルのときは、騎士（体と剣）をシャドウマップに写さない（二重の影にしないため）
-		bool keyC = CheckHitKey(KEY_INPUT_C) != 0;
-		if (keyC && !prevKeyC)
+		if (keys.Pressed(KEY_INPUT_C))
 		{
-			capsuleShadow = !capsuleShadow;
-			playerMat.SetCastShadow(!capsuleShadow);
-			glowMat.SetCastShadow(!capsuleShadow);
+			toggles.capsuleShadow = !toggles.capsuleShadow;
+			playerMat.SetCastShadow(!toggles.capsuleShadow);
+			glowMat.SetCastShadow(!toggles.capsuleShadow);
 		}
-		prevKeyC = keyC;
 
-		// F キー：フレームの番号の表示を切り替える
-		bool keyF = CheckHitKey(KEY_INPUT_F) != 0;
-		if (keyF && !prevKeyF)
+		// F キー：フレームの番号、V キー：カプセルの線
+		if (keys.Pressed(KEY_INPUT_F))
 		{
-			showFrames = !showFrames;
+			toggles.showFrames = !toggles.showFrames;
 		}
-		prevKeyF = keyF;
+		if (keys.Pressed(KEY_INPUT_V))
+		{
+			toggles.showCapsules = !toggles.showCapsules;
+		}
 
-		// V キー：カプセルの線の表示を切り替える
-		bool keyV = CheckHitKey(KEY_INPUT_V) != 0;
-		if (keyV && !prevKeyV)
-		{
-			showCapsules = !showCapsules;
-		}
-		prevKeyV = keyV;
+		// ---- 動かす ----
 
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
@@ -448,10 +499,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		// 点光源を回す
 		lightAngle += 0.02f;
 
+		// ---- 描く ----
+
 		renderer.BeginFrame({ cameraPos.x, cameraPos.y, cameraPos.z });
 
 		// 点光源：騎士の胸の高さで、周りを等間隔に回す（毎フレーム登録する。オフなら登録しない）
-		if (showPointLights)
+		if (toggles.showPointLights)
 		{
 			VECTOR center = MV1GetPosition(player);
 			for (int i = 0; i < NUM_POINT_LIGHT; i++)
@@ -479,26 +532,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		renderer.Submit(moonB, redMat);
 		renderer.Submit(floorModel, floorMat);
 
-		if (useShaderKit)
+		if (toggles.useShaderKit)
 		{
 			// 体は剣を除いて描き、剣は光るマテリアルで描く
-			renderer.SubmitExcluding(player, { swordFrame }, playerMat);
-			renderer.Submit(player, swordFrame, glowMat);
+			renderer.SubmitExcluding(player, { SWORD_FRAME }, playerMat);
+			renderer.Submit(player, SWORD_FRAME, glowMat);
 
-			if (capsuleShadow)
+			if (toggles.capsuleShadow)
 			{
-				// 骨に沿ったカプセルで体を表す（骨の位置はアニメーションで動くので、毎フレーム作り直す）
-				for (const BoneCapsule& bone : BODY_CAPSULES)
-				{
-					VECTOR a = MV1GetFramePosition(player, bone.frameA);
-					VECTOR b = MV1GetFramePosition(player, bone.frameB);
-
-					sk::ShadowCapsule capsule;
-					capsule.a = { a.x, a.y, a.z };
-					capsule.b = { b.x, b.y, b.z };
-					capsule.radius = bone.radius;
-					renderer.SubmitShadowCapsule(capsule);
-				}
+				SubmitBodyCapsules(renderer, player);
 			}
 		}
 		else
@@ -508,56 +550,17 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 		renderer.EndFrame();
 
-		// フレームの番号を、その場所に表示する（EndFrame の後なので、絵の上に重ねて描かれる）
-		if (showFrames)
-		{
-			int frameNum = MV1GetFrameNum(player);
-			for (int i = 0; i < frameNum; i++)
-			{
-				// フレームのワールドの位置 → 画面の位置（z が 0～1 の間なら、カメラの前にある）
-				VECTOR screen = ConvWorldPosToScreenPos(MV1GetFramePosition(player, i));
-				if (screen.z > 0.0f && screen.z < 1.0f)
-				{
-					DrawCircle(static_cast<int>(screen.x), static_cast<int>(screen.y), 2, GetColor(255, 0, 0), TRUE);
-					DrawFormatString(static_cast<int>(screen.x) + 4, static_cast<int>(screen.y) - 8,
-						GetColor(255, 255, 255), "%d", i);
-				}
-			}
-		}
+		// ---- 絵の上に重ねる（EndFrame の後なので、絵の上に描かれる） ----
 
-		// カプセルを線で表示する（Z バッファを使わないので、体の上に重ねて見える）
-		if (showCapsules)
+		if (toggles.showFrames)
 		{
-			for (const BoneCapsule& bone : BODY_CAPSULES)
-			{
-				DrawCapsule3D(MV1GetFramePosition(player, bone.frameA), MV1GetFramePosition(player, bone.frameB),
-					bone.radius, 8, GetColor(0, 255, 0), GetColor(0, 0, 0), FALSE);
-			}
+			DrawFrameNumbers(player);
 		}
-
-		DrawFormatString(10, 10, GetColor(255, 255, 255), "%s", sk::GetVersion());
-		DrawFormatString(10, 30, GetColor(255, 255, 0), "[1] モノクロ：%s  [2] ビネット：%s",
-			monotone.IsEnabled() ? "ON" : "OFF",
-			vignette.IsEnabled() ? "ON" : "OFF");
-		DrawFormatString(10, 50, GetColor(255, 255, 0), "[3] アニメ：%s  [4] 描き方：%s",
-			ANIM_NAMES[animIndex],
-			useShaderKit ? "ShaderKit" : "DxLib標準");
-		DrawFormatString(10, 70, GetColor(255, 255, 0), "[5] 盾：%s  [6] 表示：%s",
-			showShield ? "表示" : "非表示", DebugViewName(renderer.GetDebugView()));
-		DrawFormatString(10, 90, GetColor(255, 255, 0), "[7] ブルーム：%s  [8][9] 広がり：%.1f",
-			renderer.Bloom().enabled ? "ON" : "OFF", renderer.Bloom().spread);
-		DrawFormatString(10, 110, GetColor(255, 255, 0), "[0] 法線マップ：%s  [L] 点光源：%s",
-			renderer.IsNormalMapEnabled() ? "ON" : "OFF",
-			showPointLights ? "ON" : "OFF");
-		DrawFormatString(10, 130, GetColor(255, 255, 0), "[K] 騎士の光沢：%s  [S] 影：%s",
-			playerShiny ? "ON" : "OFF",
-			renderer.Shadow().enabled ? "ON" : "OFF");
-		DrawFormatString(10, 150, GetColor(255, 255, 0), "[P] 影のぼかし：%d  [C] 騎士の影：%s",
-			renderer.Shadow().softness,
-			capsuleShadow ? "カプセル" : "シャドウマップ");
-		DrawFormatString(10, 170, GetColor(255, 255, 0), "[F] フレームの番号：%s  [V] カプセルの線：%s",
-			showFrames ? "ON" : "OFF",
-			showCapsules ? "ON" : "OFF");
+		if (toggles.showCapsules)
+		{
+			DrawBodyCapsules(player);
+		}
+		DrawHelp(renderer, toggles, monotone, vignette);
 
 		ScreenFlip();
 	}
