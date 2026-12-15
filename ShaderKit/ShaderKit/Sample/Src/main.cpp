@@ -350,7 +350,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	sk::Material& specialSwordMat = renderer.CreateMaterial("StdModelVS", "EmissivePS.cso");
 	specialSwordMat.SetPSParams(EmissiveParams{ { 1.0f, 0.25f, 0.1f, 3.0f } });
 
-	// 特殊攻撃中のオーラ：騎士を一回り太らせて、加算で重ねる（半透明なので影は落とさない）
+	// 特殊攻撃中のオーラ：剣を一回り太らせて、加算で重ねる（半透明なので影は落とさない）
 	// 色と太さは Submit ごとの値で渡す（同じマテリアルで、内側と外側の2枚を重ねるため）
 	sk::Material& auraMat = renderer.CreateMaterial("AuraVS", "AuraPS.cso", sk::RenderPass::Transparent);
 	auraMat.SetBlendMode(DX_BLENDMODE_ADD);
@@ -578,8 +578,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				auraMat.SetPSParams(AuraParams{ auraTime, { 0.0f, 0.0f, 0.0f } });
 
 				// 同じマテリアルで2枚重ねる（Submit ごとの値 ＝ rgb：色 × 強さ、w：太らせる量）
-				renderer.Submit(player, auraMat, { 1.0f * pulse, 0.5f * pulse, 0.1f * pulse, 1.5f });   // 内側：細く明るいオレンジ
-				renderer.Submit(player, auraMat, { 0.6f * pulse, 0.05f * pulse, 0.05f * pulse, 4.0f }); // 外側：太く暗い赤
+				// 剣のフレームだけ描き、オーラを剣のまわりにだけ出す
+				renderer.Submit(player, SWORD_FRAME, auraMat, { 1.0f * pulse, 0.5f * pulse, 0.1f * pulse, 1.5f });   // 内側：細く明るいオレンジ
+				renderer.Submit(player, SWORD_FRAME, auraMat, { 0.6f * pulse, 0.05f * pulse, 0.05f * pulse, 4.0f }); // 外側：太く暗い赤
 			}
 
 			if (toggles.capsuleShadow)
