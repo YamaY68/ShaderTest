@@ -92,7 +92,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	}
 
 	// ライト
-	renderer.Light().direction = { 1.0f, -1.0f, 0.5f };   // 左上・手前から、右下・奥へ進む光（影が床に落ちるように）
+	renderer.Light().direction = { 1.0f, -1.0f, 0.0f };   // 左上から右下へ進む光（影がカメラから見える右側に伸びるように）
 
 	// 影の範囲：騎士と月が入るくらい（中心は騎士と月の間の床）
 	renderer.Shadow().center = { 0.0f, -100.0f, -150.0f };
