@@ -16,7 +16,7 @@ namespace sk
 	{
 		// シェーダーの書き先の番号（G-Buffer。0番はシーン用スクリーン）
 		constexpr int RT_EMISSIVE = 1;   // 光る量
-		constexpr int RT_NORMAL = 2;     // 法線（w：1 なら光を当てる）
+		constexpr int RT_NORMAL = 2;     // 法線（長さ：0 なら光を当てない、それ以外は質感の番号 + 1。w はいつも 1）
 		constexpr int RT_POSITION = 3;   // 位置
 
 		// Frame.hlsli の cbFrame と同じ並び

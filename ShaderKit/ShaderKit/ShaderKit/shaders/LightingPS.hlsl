@@ -13,18 +13,18 @@ float4 main(PS_INPUT PSInput) : SV_TARGET0
     float3 albedo = tex.Sample(texSampler, PSInput.uv).rgb;
     float4 normal = normalTex.Sample(texSampler, PSInput.uv);
 
-    // w が 0：背景や光るものなど、光を当てないピクセル
-    if (normal.w < 0.5f)
+    // 法線の長さ：0 なら光を当てない（背景や光るもの）、それ以外は「質感の番号 + 1」
+    // ※w はモデルの混ぜ合わせ（アルファブレンド）で不透明度として使われるので、いつも 1 にしてある
+    float normalLength = length(normal.xyz);
+    if (normalLength < 0.5f)
     {
         return float4(albedo, 1.0f);
     }
 
-    float3 N = normalize(normal.xyz);
+    float3 N = normal.xyz / normalLength;
     float3 worldPos = positionTex.Sample(texSampler, PSInput.uv).xyz;
     float3 V = normalize(g_cameraPos.xyz - worldPos);
-
-    // w は「質感の番号 + 1」
-    float4 surface = GetSurface((int)(normal.w + 0.5f) - 1);
+    float4 surface = GetSurface((int)(normalLength + 0.5f) - 1);
 
     // 平行光源（影の中では届かない）
     float3 L = normalize(-g_lightDir.xyz);

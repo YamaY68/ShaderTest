@@ -31,7 +31,7 @@ EmissiveOutput main(PS_INPUT PSInput)
     EmissiveOutput output;
     output.color = float4(color, 1.0f); // 光る色をそのまま色として書く
     output.emissive = float4(color, 1.0f); // ブルーム用に光る量を残す
-    output.normal = float4(0.0f, 0.0f, 0.0f, 0.0f); // w：0 ＝ 光を当てない（光る色のまま出す）
+    output.normal = float4(0.0f, 0.0f, 0.0f, 1.0f); // 長さ 0 ＝ 光を当てない（w は混ぜ合わせで使われるので 1）
     output.position = float4(PSInput.worldPos, 1.0f);
     return output;
 }

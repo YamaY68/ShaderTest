@@ -35,7 +35,8 @@ GBufferOutput main(PS_INPUT PSInput)
     GBufferOutput output;
     output.color = float4(albedo, 1.0f);                 // 光を当てる前の色（光はライティングパスで当てる）
     output.emissive = float4(0.0f, 0.0f, 0.0f, 1.0f);    // 光らない
-    output.normal = float4(N, g_surfaceId.x + 1.0f);     // w：質感の番号 + 1（0 は「光を当てない」）
+    // 法線の長さ：質感の番号 + 1（w は混ぜ合わせで使われるので、いつも 1 にする）
+    output.normal = float4(N * (g_surfaceId.x + 1.0f), 1.0f);
     output.position = float4(PSInput.worldPos, 1.0f);
     return output;
 }

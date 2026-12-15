@@ -148,7 +148,7 @@ namespace sk
 		// G-Buffer（0～3番の書き先）
 		int sceneScreen_;      // 0番：光を当てる前の色
 		int emissiveScreen_;   // 1番：光る量（16bit 小数）
-		int normalScreen_;     // 2番：法線（16bit 小数。w：1 なら光を当てる）
+		int normalScreen_;     // 2番：法線（16bit 小数。長さ：0 なら光を当てない、それ以外は質感の番号 + 1）
 		int positionScreen_;   // 3番：位置（32bit 小数）
 		int shadowMap_;        // シャドウマップ（光から一番近い物までの距離。32bit 小数・1チャンネル）
 
