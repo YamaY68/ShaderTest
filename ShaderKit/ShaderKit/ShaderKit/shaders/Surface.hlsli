@@ -29,15 +29,19 @@ float4 GetSurface(int id)
 // N：法線、L：光の来る向き、V：目の向き（すべてワールド・長さ 1）
 float Specular(float3 N, float3 L, float3 V, float4 surface)
 {
+    // 光の当たり具合（正面：1、かすめる：0 に近い、裏：0 以下）
+    float NdotL = dot(N, L);
+
     // 光沢なし、または光が裏から当たっているときは 0
-    if (surface.x <= 0.0f || dot(N, L) <= 0.0f)
+    if (surface.x <= 0.0f || NdotL <= 0.0f)
     {
         return 0.0f;
     }
 
     // 光の向きと目の向きの真ん中（ハーフベクトル）が法線に近いほど強く光る
+    // 光の当たり具合を掛けて、かすめる所ではなめらかに弱くする（表と裏の境目で急に消えて、まだらにならないように）
     float3 H = normalize(L + V);
-    return surface.x * pow(saturate(dot(N, H)), surface.y);
+    return surface.x * pow(saturate(dot(N, H)), surface.y) * NdotL;
 }
 
 #endif

@@ -203,8 +203,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	// 質感：騎士は金属（光沢あり）、ガラスはつやつや（白・赤の月は標準＝光沢なしのまま）
 	sk::Surface metal;
-	metal.specular = 0.8f;
-	metal.shininess = 32.0f;
+	metal.specular = 0.3f;     // 光沢の強さ（強すぎると、鎧の平らな面が白い板のように飛ぶ）
+	metal.shininess = 16.0f;   // 光沢の鋭さ（少し広めにして、面と面の境目を目立たなくする）
 	int metalId = renderer.AddSurface(metal);
 
 	sk::Surface glossy;
@@ -224,10 +224,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	// P キー：影のぼかしの広さ（0 → 1 → 2 → 0 …）
 	bool prevKeyP = false;
-
-	// C キー：騎士の影を「シャドウマップ」と「カプセル」で切り替える（見比べ用）
-	bool capsuleShadow = false;
-	bool prevKeyC = false;
 
 	// 点光源（騎士の周りを回る3つ）
 	constexpr int NUM_POINT_LIGHT = 3;
@@ -379,17 +375,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKeyP = keyP;
 
-		// C キー：騎士の影の付け方を切り替える
-		// カプセルのときは、騎士（体と剣）をシャドウマップに写さない（二重の影にしないため）
-		bool keyC = CheckHitKey(KEY_INPUT_C) != 0;
-		if (keyC && !prevKeyC)
-		{
-			capsuleShadow = !capsuleShadow;
-			playerMat.SetCastShadow(!capsuleShadow);
-			glowMat.SetCastShadow(!capsuleShadow);
-		}
-		prevKeyC = keyC;
-
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -418,7 +403,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				light.color = POINT_COLORS[i];
 				light.intensity = 1.5f;
 				light.range = 250.0f;
-				light.castShadow = true;   // カプセルの影を落とす（カプセルが登録されたときだけ効く）
 				renderer.SubmitPointLight(light);
 
 				// 目印を光源の場所に置いて描く
@@ -438,20 +422,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			// 体は剣を除いて描き、剣は光るマテリアルで描く
 			renderer.SubmitExcluding(player, { swordFrame }, playerMat);
 			renderer.Submit(player, swordFrame, glowMat);
-
-			if (capsuleShadow)
-			{
-				// 足元から頭までを、カプセル1本で表す（下の丸みが床にちょうど乗るように、両端を半径分内側にする）
-				constexpr float PLAYER_HEIGHT = 170.0f;
-				constexpr float PLAYER_RADIUS = 25.0f;
-				VECTOR feet = MV1GetPosition(player);
-
-				sk::ShadowCapsule body;
-				body.a = { feet.x, feet.y + PLAYER_RADIUS, feet.z };
-				body.b = { feet.x, feet.y + PLAYER_HEIGHT - PLAYER_RADIUS, feet.z };
-				body.radius = PLAYER_RADIUS;
-				renderer.SubmitShadowCapsule(body);
-			}
 		}
 		else
 		{
@@ -477,9 +447,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		DrawFormatString(10, 130, GetColor(255, 255, 0), "[K] 騎士の光沢：%s  [S] 影：%s",
 			playerShiny ? "ON" : "OFF",
 			renderer.Shadow().enabled ? "ON" : "OFF");
-		DrawFormatString(10, 150, GetColor(255, 255, 0), "[P] 影のぼかし：%d  [C] 騎士の影：%s",
-			renderer.Shadow().softness,
-			capsuleShadow ? "カプセル" : "シャドウマップ");
+		DrawFormatString(10, 150, GetColor(255, 255, 0), "[P] 影のぼかし：%d",
+			renderer.Shadow().softness);
 
 		ScreenFlip();
 	}
