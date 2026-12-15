@@ -6,9 +6,9 @@
 namespace sk
 {
 	void RenderQueue::Add(int model, int frame, const Material& material,
-		const std::vector<int>& excludeFrames)
+		const std::vector<int>& excludeFrames, const Float4& instance)
 	{
-		DrawItem item = { model, frame, &material, 0.0f, excludeFrames };
+		DrawItem item = { model, frame, &material, 0.0f, excludeFrames, instance };
 
 		if (material.GetPass() == RenderPass::Transparent)
 		{
@@ -89,7 +89,7 @@ namespace sk
 
 	void RenderQueue::Draw(const DrawItem& item) const
 	{
-		item.material->Apply();
+		item.material->Apply(item.instance);
 		DrawFrames(item);
 		item.material->Unapply();
 	}

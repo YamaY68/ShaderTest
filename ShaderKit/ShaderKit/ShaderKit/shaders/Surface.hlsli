@@ -9,11 +9,8 @@ cbuffer cbSurfaces : register(SK_B(SK_CB_SURFACES))
     float4 g_surfaces[SK_MAX_SURFACES];   // x：光沢の強さ、y：光沢の鋭さ、zw：予備
 }
 
-// 描いているマテリアルの質感の番号（Material が送る）
-cbuffer cbSurfaceId : register(SK_B(SK_CB_SURFACE_ID))
-{
-    float4 g_surfaceId;   // x：質感の番号
-}
+// 描いているマテリアルの質感の番号（g_surfaceId）と、Submit ごとの値（g_instance）
+#include "Instance.hlsli"
 
 // 番号から質感を引く（範囲の外なら標準）
 float4 GetSurface(int id)

@@ -340,20 +340,20 @@ namespace sk
 		frameCB_->Bind(ShaderStage::Vertex, SK_CB_FRAME);
 	}
 
-	void Renderer::Submit(int modelHandle, const Material& material)
+	void Renderer::Submit(int modelHandle, const Material& material, const Float4& instance)
 	{
-		queue_->Add(modelHandle, -1, material);
+		queue_->Add(modelHandle, -1, material, {}, instance);
 	}
 
-	void Renderer::Submit(int modelHandle, int frameIndex, const Material& material)
+	void Renderer::Submit(int modelHandle, int frameIndex, const Material& material, const Float4& instance)
 	{
-		queue_->Add(modelHandle, frameIndex, material);
+		queue_->Add(modelHandle, frameIndex, material, {}, instance);
 	}
 
 	void Renderer::SubmitExcluding(int modelHandle, const std::vector<int>& excludeFrames,
-		const Material& material)
+		const Material& material, const Float4& instance)
 	{
-		queue_->Add(modelHandle, -1, material, excludeFrames);
+		queue_->Add(modelHandle, -1, material, excludeFrames, instance);
 	}
 
 	void Renderer::SubmitPointLight(const PointLight& light)

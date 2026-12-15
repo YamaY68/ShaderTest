@@ -93,7 +93,7 @@ DxLib はモデルを描くとき、ふだんから半透明の混ぜ合わせ�
 | b5 | 点光源と影のカプセル（`PointLights.hlsli`） | `Renderer::EndFrame` |
 | b6 | 質感の表（`Surface.hlsli`） | `Renderer::EndFrame` |
 | **b7** | **マテリアルごとのパラメータ（自分の `cbMaterial` はここ）** | `Material::SetPSParams` `SetVSParams`、`PostEffect::SetParams` |
-| b8 | 描いているマテリアルの質感の番号 | `Material` |
+| b8 | 描いている物1つ分：質感の番号と、Submit ごとの値（`Instance.hlsli`） | `Material`（描く直前） |
 | b9 | 影（シャドウマップの情報） | `Renderer::EndFrame` |
 
 自分のパラメータは b7 の1つにまとめてください。新しい番号を増やすと、DxLib の使う番号とぶつかることがあります。
@@ -127,6 +127,11 @@ DxLib はモデルを描くとき、ふだんから半透明の混ぜ合わせ�
 - 大きさを **16 バイトの倍数**にします（足りない分は `float pad` で埋めます）。`SetPSParams` などは、16 バイトの倍数でないとコンパイルエラーにします。
 - `float3` の後ろには、`float` が1つ詰められることに気をつけてください（`float3` と `float` で 16 バイト）。
 
+### マテリアルのパラメータと、Submit ごとの値の使い分け
+- `SetPSParams` / `SetVSParams`：マテリアルに1つ。**そのマテリアルで描く物すべてに同じ値**が使われます（色、見た目の種類）。
+- `Submit` の最後の引数（`Float4`）：**登録1回ごとに別の値**を渡せます。シェーダーでは `g_instance` で読みます（斬撃の進み具合、敵ごとの光る強さなど）。
+- `Submit` しても、その場では描きません。描くのは `EndFrame` でまとめてです。そのため、`Submit` の間に `SetPSParams` で値を変えても、全部が最後の値で描かれます。1つずつ違う値は、`Submit` の引数で渡してください。
+
 ---
 
 ## 6. 使えるインクルードファイル
@@ -137,6 +142,7 @@ DxLib はモデルを描くとき、ふだんから半透明の混ぜ合わせ�
 | `Frame.hlsli` | カメラの位置、平行光源の向きと色、環境光 |
 | `SkVertexToPixel.hlsli` | 頂点シェーダーからピクセルシェーダーへ渡すもの |
 | `NormalMap.hlsli` | `GetWorldNormal`：法線マップも使ったワールドの法線 |
+| `Instance.hlsli` | `g_surfaceId`：質感の番号、`g_instance`：Submit ごとの値（頂点シェーダーでも読める） |
 | `Surface.hlsli` | `GetSurface`：質感の表を引く、`Specular`：光沢 |
 | `PointLights.hlsli` | `AddPointLights`：点光源の光を全部足す、`CapsuleVisibility`：カプセルの影 |
 | `Shadow.hlsli` | `GetShadow`：平行光源のシャドウマップの影 |

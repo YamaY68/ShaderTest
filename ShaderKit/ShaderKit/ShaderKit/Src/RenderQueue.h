@@ -14,6 +14,7 @@ namespace sk
 		const Material* material;        // 使うマテリアル
 		float distSq;                    // カメラからの距離の2乗（半透明の並べ替え用）
 		std::vector<int> excludeFrames;  // モデル全体のとき、描かないフレーム
+		Float4 instance;                 // Submit ごとの値（描く直前に送る）
 	};
 
 	// Submit されたものを溜めて、決まった順番で描く
@@ -23,7 +24,8 @@ namespace sk
 
 		// 登録（マテリアルの描画パスを見て振り分ける）
 		void Add(int model, int frame, const Material& material,
-			const std::vector<int>& excludeFrames = {});
+			const std::vector<int>& excludeFrames = {},
+			const Float4& instance = { 0.0f, 0.0f, 0.0f, 0.0f });
 
 		// 不透明を登録順に描く（G-Buffer に書く）
 		void ExecuteOpaque(void);

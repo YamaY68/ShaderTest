@@ -35,7 +35,7 @@ namespace sk
 		pass_(pass),
 		blendMode_(-1),
 		surfaceId_(0),
-		surfaceIdCB_(std::make_unique<ConstantBufferBase>(sizeof(Float4))),
+		surfaceIdCB_(std::make_unique<ConstantBufferBase>(sizeof(Float4) * 2)),
 		castShadow_(true)
 	{
 		static_assert(sizeof(VS_SUFFIX) / sizeof(VS_SUFFIX[0]) == NUM_VERTEX_TYPE,
@@ -97,7 +97,7 @@ namespace sk
 		return vs_[index];
 	}
 
-	void Material::Apply(void) const
+	void Material::Apply(const Float4& instance) const
 	{
 		// 自作シェーダーを使う（VS は形式ごとに RenderQueue がセットする）
 		MV1SetUseOrigShader(TRUE);
@@ -115,10 +115,16 @@ namespace sk
 			psCB_->Bind(ShaderStage::Pixel, SK_CB_MATERIAL);
 		}
 
-		// 質感の番号を送る（GBufferPS は G-Buffer に書き、LitPS は表を引くのに使う）
-		Float4 id = { static_cast<float>(surfaceId_), 0.0f, 0.0f, 0.0f };
-		surfaceIdCB_->UploadRaw(&id, sizeof(Float4));
+		// 質感の番号と、Submit ごとの値を送る（Instance.hlsli の cbInstance と同じ並び）
+		// ・質感の番号：GBufferPS は G-Buffer に書き、LitPS は表を引くのに使う
+		// ・頂点シェーダーでも使えるように、両方に付ける
+		Float4 data[2] = {
+			{ static_cast<float>(surfaceId_), 0.0f, 0.0f, 0.0f },
+			instance,
+		};
+		surfaceIdCB_->UploadRaw(data, sizeof(data));
 		surfaceIdCB_->Bind(ShaderStage::Pixel, SK_CB_SURFACE_ID);
+		surfaceIdCB_->Bind(ShaderStage::Vertex, SK_CB_SURFACE_ID);
 
 		// 追加のテクスチャ
 		for (const auto& pair : textures_)

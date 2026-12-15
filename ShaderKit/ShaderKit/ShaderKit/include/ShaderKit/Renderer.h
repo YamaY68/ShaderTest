@@ -87,10 +87,14 @@ namespace sk
 		void BeginFrame(const Float3& cameraPos);
 
 		// 描画の登録（モデル全体）
-		void Submit(int modelHandle, const Material& material);
+		// instance：Submit ごとの値（シェーダーで g_instance として読める。Instance.hlsli）
+		//           同じマテリアルで、1つずつ違う値の物を描くときに使う（斬撃の進み具合など）
+		void Submit(int modelHandle, const Material& material,
+			const Float4& instance = { 0.0f, 0.0f, 0.0f, 0.0f });
 
 		// 描画の登録（モデルの一部のフレームだけ）
-		void Submit(int modelHandle, int frameIndex, const Material& material);
+		void Submit(int modelHandle, int frameIndex, const Material& material,
+			const Float4& instance = { 0.0f, 0.0f, 0.0f, 0.0f });
 
 		// 点光源の登録（BeginFrame と EndFrame の間で、毎フレーム登録する）
 		// 最大 16 個。それより多い分は無視される
@@ -107,7 +111,7 @@ namespace sk
 		// 描画の登録（モデル全体から、指定したフレームを除く）
 		// 例：体は剣のフレームを除いて描き、剣は別のマテリアルで Submit する
 		void SubmitExcluding(int modelHandle, const std::vector<int>& excludeFrames,
-			const Material& material);
+			const Material& material, const Float4& instance = { 0.0f, 0.0f, 0.0f, 0.0f });
 
 		// フレームの終わり：登録されたものを描き、光を当て、ブルームとポストエフェクトをかけて画面に写す
 		void EndFrame(void);

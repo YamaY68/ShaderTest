@@ -4,6 +4,7 @@
 #include <map>
 #include <memory>
 #include "ConstantBuffer.h"
+#include "Types.h"
 
 namespace sk
 {
@@ -71,7 +72,8 @@ namespace sk
 		int GetVertexShader(int vertexType) const;
 
 		// 描く前の設定と、描いた後の後始末
-		void Apply(void) const;
+		// instance：Submit ごとの値（質感の番号と一緒に b8 で送る）
+		void Apply(const Float4& instance = { 0.0f, 0.0f, 0.0f, 0.0f }) const;
 		void Unapply(void) const;
 
 	private:
@@ -91,7 +93,7 @@ namespace sk
 		std::unique_ptr<ConstantBufferBase> vsCB_;
 		std::unique_ptr<ConstantBufferBase> psCB_;
 		int surfaceId_;                                   // 質感の番号
-		std::unique_ptr<ConstantBufferBase> surfaceIdCB_; // 質感の番号を送る（b8）
+		std::unique_ptr<ConstantBufferBase> surfaceIdCB_; // 質感の番号と Submit ごとの値を送る（b8）
 		bool castShadow_;                                 // シャドウマップに影を落とすか
 
 		std::map<int, int> textures_;   // スロット → 画像ハンドル

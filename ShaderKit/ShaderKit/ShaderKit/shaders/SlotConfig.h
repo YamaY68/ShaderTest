@@ -11,7 +11,7 @@
 #define SK_CB_MATERIAL  7   // マテリアル個別
 #define SK_CB_LIGHTS    5   // 点光源の一覧（ライティングパス用）
 #define SK_CB_SURFACES  6   // 質感の表（ライティングパス・LitPS 用）
-#define SK_CB_SURFACE_ID 8  // 描いているマテリアルの質感の番号（Material が送る）
+#define SK_CB_SURFACE_ID 8  // 描いている物1つ分（質感の番号と、Submit ごとの値。Material が描く直前に送る）
 #define SK_CB_SHADOW    9   // 影（光のカメラの行列など。ライティングパス用）
 // テクスチャのスロット番号（全画面の処理用。t0 は前の画像）
 #define SK_T_EMISSIVE   1   // ぼかした光（ブルーム・ポストエフェクト用）
