@@ -261,8 +261,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// ライト
 	renderer.Light().direction = { 1.0f, -1.0f, 0.0f };   // 左上から右下へ進む光（影がカメラから見える右側に伸びるように）
 
-	// 影の範囲：騎士と月が入るくらい（中心は騎士と月の間の床）
-	renderer.Shadow().center = { 0.0f, -100.0f, -150.0f };
+	// 影の範囲の広さ：騎士と月が入るくらい（中心は、ループの中で毎フレーム騎士の足元に合わせる）
 	renderer.Shadow().size = 1000.0f;
 
 	// ポストエフェクト（登録順にかかる：モノクロ → ビネット。ブルームはその前に自動でかかる）
@@ -498,6 +497,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 		// 点光源を回す
 		lightAngle += 0.02f;
+
+		// 影の範囲の中心を、騎士の足元に合わせる（騎士が歩いて範囲の外に出ても、影が消えないように）
+		// ※ゲームでは、プレイヤーやカメラの位置に合わせるのがふつう
+		VECTOR feet = MV1GetPosition(player);
+		renderer.Shadow().center = { feet.x, feet.y, feet.z };
 
 		// ---- 描く ----
 
