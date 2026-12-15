@@ -68,6 +68,11 @@ namespace sk
 
 		for (const auto& item : opaque_)
 		{
+			// 影を落とさないマテリアル（床など）は描かない
+			if (!item.material->GetCastShadow())
+			{
+				continue;
+			}
 			DrawFrames(item);
 		}
 

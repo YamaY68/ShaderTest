@@ -35,7 +35,8 @@ namespace sk
 		pass_(pass),
 		blendMode_(-1),
 		surfaceId_(0),
-		surfaceIdCB_(std::make_unique<ConstantBufferBase>(sizeof(Float4)))
+		surfaceIdCB_(std::make_unique<ConstantBufferBase>(sizeof(Float4))),
+		castShadow_(true)
 	{
 		static_assert(sizeof(VS_SUFFIX) / sizeof(VS_SUFFIX[0]) == NUM_VERTEX_TYPE,
 			"VS_SUFFIX ÇÃêîÇ∆ NUM_VERTEX_TYPE ÇÇªÇÎÇ¶ÇƒÇ≠ÇæÇ≥Ç¢");
@@ -69,6 +70,16 @@ namespace sk
 	int Material::GetSurfaceId(void) const
 	{
 		return surfaceId_;
+	}
+
+	void Material::SetCastShadow(bool cast)
+	{
+		castShadow_ = cast;
+	}
+
+	bool Material::GetCastShadow(void) const
+	{
+		return castShadow_;
 	}
 
 	RenderPass Material::GetPass(void) const

@@ -195,6 +195,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// 床用：少し暗い灰色
 	sk::Material& floorMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");
 	floorMat.SetPSParams(LitParams{ { 0.6f, 0.6f, 0.6f, 1.0f } });
+	floorMat.SetCastShadow(false);   // 床は影を受けるだけ（落とす相手がいない）
 
 	// 剣用：水色に光る
 	sk::Material& glowMat = renderer.CreateMaterial("StdModelVS", "EmissivePS.cso");
@@ -244,6 +245,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		const sk::Float3& c = POINT_COLORS[i];
 		markerMats[i] = &renderer.CreateMaterial("StdModelVS", "EmissivePS.cso");
 		markerMats[i]->SetPSParams(EmissiveParams{ { c.x, c.y, c.z, 2.0f } });
+		markerMats[i]->SetCastShadow(false);   // 光っている玉なので影を落とさない
 	}
 
 	// L キー：点光源（と目印）のオン・オフ

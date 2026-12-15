@@ -60,6 +60,10 @@ namespace sk
 		void SetSurfaceId(int id);
 		int GetSurfaceId(void) const;
 
+		// シャドウマップに影を落とすか（最初は true。床や光る目印など、影を落とさない物は false にする）
+		void SetCastShadow(bool cast);
+		bool GetCastShadow(void) const;
+
 		RenderPass GetPass(void) const;
 
 		// 頂点の形式（DxLib の DX_MV1_VERTEX_TYPE_...）に合う VS。なければ -1（RenderQueue が呼ぶ）
@@ -87,6 +91,7 @@ namespace sk
 		std::unique_ptr<ConstantBufferBase> psCB_;
 		int surfaceId_;                                   // 質感の番号
 		std::unique_ptr<ConstantBufferBase> surfaceIdCB_; // 質感の番号を送る（b8）
+		bool castShadow_;                                 // シャドウマップに影を落とすか
 
 		std::map<int, int> textures_;   // スロット → 画像ハンドル
 	};
