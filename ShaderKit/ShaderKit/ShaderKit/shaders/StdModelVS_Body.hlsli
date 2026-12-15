@@ -83,14 +83,23 @@ VS_OUTPUT main(VS_INPUT VSInput)
         dot(localPos, lw[1]),
         dot(localPos, lw[2]),
         1.0f);
+
+    // 法線をワールドの向きにする（形を変えるときに使うので、先に求める）
+    ret.normal = RotateToWorld(VSInput.norm, lw);
+
+#ifdef SK_MODIFY_WORLD_POS
+    // 自作の頂点シェーダー用の入り口：ワールドの位置を変える（オーラで太らせるなど）
+    // このファイルをインクルードする前に、SK_MODIFY_WORLD_POS と SkModifyWorldPos(位置, 法線) を用意しておく
+    worldPos.xyz = SkModifyWorldPos(worldPos.xyz, ret.normal);
+#endif
+
     float4 viewPos = float4(mul(worldPos, g_base.viewMatrix), 1.0f);
     ret.svPos = mul(viewPos, g_base.projectionMatrix);
 
     ret.worldPos = worldPos.xyz;
     ret.uv = VSInput.uv0.xy;
 
-    // 法線・接線・従法線をワールドの向きにする
-    ret.normal = RotateToWorld(VSInput.norm, lw);
+    // 接線・従法線をワールドの向きにする（法線は上で求めた）
 #if SK_HAS_TANGENT
     ret.tangent = RotateToWorld(VSInput.tan, lw);
     ret.binormal = RotateToWorld(VSInput.bin, lw);

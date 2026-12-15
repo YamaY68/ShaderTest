@@ -29,6 +29,7 @@ ShaderKit で使うシェーダーを自分で書くときに、守らないと�
 | 頂点シェーダー | `StdModelVS_Body.hlsli` | ふつうは `"StdModelVS"` をそのまま使う |
 
 - 頂点シェーダーを自分で作るときは、頂点の形式ごとに **6つ**（`名前_1F` `_4F` `_8F` `_N1F` `_N4F` `_N8F`）が必要です。`CreateMaterial` には `_1F` などを付けない名前を渡します。
+- 位置だけ変えたい（太らせる、揺らすなど）なら、`StdModelVS_Body.hlsli` をそのまま使えます。インクルードする前に `#define SK_MODIFY_WORLD_POS 1` と、関数 `float3 SkModifyWorldPos(float3 worldPos, float3 worldNormal)` を書いておくと、ワールドの位置をその関数で変えてから描きます（Sample の `AuraVS_Body.hlsli` が手本）。
 - 頂点シェーダーからピクセルシェーダーへ渡すものは、`SkVertexToPixel.hlsli` の形にそろえます（ピクセルシェーダーはこの形を前提にしています）。
 - シャドウマップを描くときは、マテリアルの頂点シェーダーに、影用のピクセルシェーダー（`ShadowDepthPS`）を組み合わせて描きます。頂点シェーダーで形を変えると、影の形も一緒に変わります。
 

@@ -28,6 +28,13 @@ namespace
 		FLOAT4 emissive;   // rgb：光る色、a：強さ
 	};
 
+	// AuraPS.hlsl の cbMaterial と同じ並び
+	struct AuraParams
+	{
+		float time;       // 経過時間（秒）
+		float pad[3];     // 16バイトにそろえるため
+	};
+
 	// ---- キー入力 ----
 
 	// キーを「押した瞬間」だけ知るためのもの（押しっぱなしでは1回だけ反応する）
@@ -192,6 +199,7 @@ namespace
 		bool capsuleShadow = false;     // C キー：騎士の影を「カプセル」にするか（false ならシャドウマップ）
 		bool showFrames = false;        // F キー：騎士のフレームの番号
 		bool showCapsules = false;      // V キー：騎士のカプセルの線
+		bool special = false;           // Q キー：特殊攻撃（剣を赤く光らせ、オーラを出す）
 	};
 
 	const char* OnOff(bool on)
@@ -222,6 +230,7 @@ namespace
 			renderer.Shadow().softness, t.capsuleShadow ? "カプセル" : "シャドウマップ");
 		DrawFormatString(10, 170, YELLOW, "[F] フレームの番号：%s  [V] カプセルの線：%s",
 			OnOff(t.showFrames), OnOff(t.showCapsules));
+		DrawFormatString(10, 190, YELLOW, "[Q] 特殊攻撃：%s", OnOff(t.special));
 	}
 }
 
@@ -336,6 +345,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// 剣用：水色に光る
 	sk::Material& glowMat = renderer.CreateMaterial("StdModelVS", "EmissivePS.cso");
 	glowMat.SetPSParams(EmissiveParams{ { 0.5f, 0.9f, 1.0f, 1.0f } });
+
+	// 特殊攻撃中の剣：赤く強く光る（剣のマテリアルを差しかえる）
+	sk::Material& specialSwordMat = renderer.CreateMaterial("StdModelVS", "EmissivePS.cso");
+	specialSwordMat.SetPSParams(EmissiveParams{ { 1.0f, 0.25f, 0.1f, 3.0f } });
+
+	// 特殊攻撃中のオーラ：騎士を一回り太らせて、加算で重ねる（半透明なので影は落とさない）
+	// 色と太さは Submit ごとの値で渡す（同じマテリアルで、内側と外側の2枚を重ねるため）
+	sk::Material& auraMat = renderer.CreateMaterial("AuraVS", "AuraPS.cso", sk::RenderPass::Transparent);
+	auraMat.SetBlendMode(DX_BLENDMODE_ADD);
+	float auraTime = 0.0f;
 
 	// 質感：騎士は金属（光沢あり）、ガラスはつやつや（白・赤の月は標準＝光沢なしのまま）
 	sk::Surface metal;
@@ -472,6 +491,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			toggles.capsuleShadow = !toggles.capsuleShadow;
 			playerMat.SetCastShadow(!toggles.capsuleShadow);
 			glowMat.SetCastShadow(!toggles.capsuleShadow);
+			specialSwordMat.SetCastShadow(!toggles.capsuleShadow);
 		}
 
 		// F キー：フレームの番号、V キー：カプセルの線
@@ -482,6 +502,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		if (keys.Pressed(KEY_INPUT_V))
 		{
 			toggles.showCapsules = !toggles.showCapsules;
+		}
+
+		// Q キー：特殊攻撃
+		if (keys.Pressed(KEY_INPUT_Q))
+		{
+			toggles.special = !toggles.special;
 		}
 
 		// ---- 動かす ----
@@ -497,6 +523,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 		// 点光源を回す
 		lightAngle += 0.02f;
+
+		// オーラの時間を進める（1フレーム 1/60 秒）
+		auraTime += 1.0f / 60.0f;
 
 		// 影の範囲の中心を、騎士の足元に合わせる（騎士が歩いて範囲の外に出ても、影が消えないように）
 		// ※ゲームでは、プレイヤーやカメラの位置に合わせるのがふつう
@@ -540,7 +569,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		{
 			// 体は剣を除いて描き、剣は光るマテリアルで描く
 			renderer.SubmitExcluding(player, { SWORD_FRAME }, playerMat);
-			renderer.Submit(player, SWORD_FRAME, glowMat);
+			renderer.Submit(player, SWORD_FRAME, toggles.special ? specialSwordMat : glowMat);
+
+			if (toggles.special)
+			{
+				// 脈打つように強さを変える
+				float pulse = 0.75f + 0.25f * sinf(auraTime * 4.0f);
+				auraMat.SetPSParams(AuraParams{ auraTime, { 0.0f, 0.0f, 0.0f } });
+
+				// 同じマテリアルで2枚重ねる（Submit ごとの値 ＝ rgb：色 × 強さ、w：太らせる量）
+				renderer.Submit(player, auraMat, { 1.0f * pulse, 0.5f * pulse, 0.1f * pulse, 1.5f });   // 内側：細く明るいオレンジ
+				renderer.Submit(player, auraMat, { 0.6f * pulse, 0.05f * pulse, 0.05f * pulse, 4.0f }); // 外側：太く暗い赤
+			}
 
 			if (toggles.capsuleShadow)
 			{
