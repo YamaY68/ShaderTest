@@ -203,8 +203,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	// 質感：騎士は金属（光沢あり）、ガラスはつやつや（白・赤の月は標準＝光沢なしのまま）
 	sk::Surface metal;
-	metal.specular = 0.3f;     // 光沢の強さ（強すぎると、鎧の平らな面が白い板のように飛ぶ）
-	metal.shininess = 16.0f;   // 光沢の鋭さ（少し広めにして、面と面の境目を目立たなくする）
+	metal.specular = 0.8f;
+	metal.shininess = 32.0f;
 	int metalId = renderer.AddSurface(metal);
 
 	sk::Surface glossy;
