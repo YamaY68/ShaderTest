@@ -24,6 +24,7 @@ namespace sk
 		// 登録（マテリアルの描画パスを見て振り分ける）
 		void Add(int model, int frame, const Material& material,
 			const std::vector<int>& excludeFrames = {});
+
 		// 不透明を登録順に描く（G-Buffer に書く）
 		void ExecuteOpaque(void);
 

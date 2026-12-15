@@ -25,6 +25,7 @@ namespace sk
 
 		// ピンポン用スクリーンを作る（Renderer が呼ぶ）
 		bool Init(int width, int height);
+
 		// srcScreen にエフェクトを順にかけて、結果の画像を返す（Renderer が呼ぶ）
 		// glowScreen（ぼかした光）はエフェクトから t1（SK_T_EMISSIVE）で読める
 		// かけるものがなければ srcScreen をそのまま返す

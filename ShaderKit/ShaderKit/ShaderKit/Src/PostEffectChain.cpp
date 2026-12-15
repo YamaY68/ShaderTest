@@ -3,6 +3,7 @@
 #include <ShaderKit/ShaderCache.h>
 #include "ScreenUtil.h"
 #include "../shaders/SlotConfig.h"
+
 namespace sk
 {
 	PostEffectChain::PostEffectChain(ShaderCache& shaders)

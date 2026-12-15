@@ -12,6 +12,7 @@
 #include "PointLight.h"
 #include "ShadowCapsule.h"
 #include "Surface.h"
+
 namespace sk
 {
 	// ライブラリのバージョン（リンク確認用）

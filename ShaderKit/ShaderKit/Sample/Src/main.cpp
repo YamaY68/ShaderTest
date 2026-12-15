@@ -1,6 +1,7 @@
 ﻿#include <DxLib.h>
 #include <ShaderKit/ShaderKit.h>
 #include <cmath>
+
 // GBufferPS.hlsl・LitPS.hlsl の cbMaterial と同じ並び
 struct LitParams
 {
@@ -160,7 +161,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	bool prevKey4 = false;
 
 	// 剣と盾のフレーム
-	// このモデルは、フレームの名前と中身がずれている（6-2 で確認）ので、中身から決めた番号を使う
+	// このモデルは、フレームの名前と中身がずれているので、中身から決めた番号を使う（F キーで番号の場所が見られる）
 	int swordFrame = 72;
 	int shieldFrame = 71;
 	// 5キー：盾を隠す（DxLib の非表示が効くかの確認）
@@ -570,6 +571,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		MV1DeleteModel(lightMarkers[i]);
 	}
 	MV1DeleteModel(player);
+	MV1DeleteModel(floorModel);
 	MV1DeleteModel(moonC);
 	MV1DeleteModel(moonB);
 	MV1DeleteModel(moonA);

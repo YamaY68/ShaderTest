@@ -30,7 +30,7 @@ namespace sk
 		};
 		static_assert(sizeof(FrameData) % 16 == 0, "FrameData は16バイトの倍数にしてください");
 
-		// LightingPS.hlsl の cbLights と同じ並び
+		// PointLights.hlsli の cbLights と同じ並び
 		struct LightsData
 		{
 			Float4 info;                                    // x：点光源の数、y：カプセルの数
@@ -308,7 +308,7 @@ namespace sk
 	{
 		// G-Buffer の 1～3番を 0 で塗る
 		// ・光る量：黒 ＝ 光らない
-		// ・法線：w が 0 ＝ 何も描かれていない（光を当てない）
+		// ・法線：長さ 0 ＝ 何も描かれていない（光を当てない）
 		// ※ClearDrawScreen は SetBackgroundColor の色で消すので、黒にならないことがある
 		FillGraph(emissiveScreen_, 0, 0, 0, 0);
 		FillGraph(normalScreen_, 0, 0, 0, 0);

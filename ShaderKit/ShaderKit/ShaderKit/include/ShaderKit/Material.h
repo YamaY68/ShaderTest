@@ -61,6 +61,7 @@ namespace sk
 		int GetSurfaceId(void) const;
 
 		// シャドウマップに影を落とすか（最初は true。床や光る目印など、影を落とさない物は false にする）
+		// ※カプセルの影（Renderer::SubmitShadowCapsule）とは関係ない
 		void SetCastShadow(bool cast);
 		bool GetCastShadow(void) const;
 
