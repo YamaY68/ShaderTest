@@ -510,11 +510,12 @@ namespace sk
 		// ライティングパス：G-Buffer を読んで、光を当てた絵を litScreen_ に書く
 		SetUseTextureToShader(SK_T_GB_NORMAL, normalScreen_);
 		SetUseTextureToShader(SK_T_GB_POSITION, positionScreen_);
-		SetUseTextureToShader(SK_T_SHADOW_MAP, shadowMap_);
+		SetUseTextureToShader(SK_T_SHADOW_MAP_2D, shadowMap_);   // 全画面の処理なので 4番（8番以降だと Release で落ちる）
 		SetDrawScreenKeepCamera(litScreen_);
 		lightingEffect_->Draw(sceneScreen_, desc_.screenWidth, desc_.screenHeight);
 		SetUseTextureToShader(SK_T_GB_NORMAL, -1);
 		SetUseTextureToShader(SK_T_GB_POSITION, -1);
+		SetUseTextureToShader(SK_T_SHADOW_MAP_2D, -1);
 
 		// 半透明：光を当てた絵の上に、その場で光を当てて描く（フォワード）
 		// 深度は G-Buffer を描いたシーン用スクリーンのものを借りる（奥の不透明な物と前後を合わせる）
@@ -523,6 +524,7 @@ namespace sk
 
 		// 光る量も書き先の 1番に付ける（半透明の物も光る量に書けて、ブルームがかかるように）
 		// ※描き先を決めた後に付ける。半透明のシェーダーは 0番（色）と 1番（光る量）の両方を出す決まり
+		SetUseTextureToShader(SK_T_SHADOW_MAP, shadowMap_);   // 半透明（モデルの描画）は 8番で受け取る
 		SetRenderTargetToShader(RT_EMISSIVE, emissiveScreen_);
 		queue_->ExecuteTransparent(cameraPos_);
 		SetRenderTargetToShader(RT_EMISSIVE, -1);

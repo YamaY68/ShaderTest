@@ -12,7 +12,11 @@ cbuffer cbShadow : register(SK_B(SK_CB_SHADOW))
 }
 
 // シャドウマップ（光から一番近い物までの距離）
-Texture2D shadowMapTex : register(SK_T(SK_T_SHADOW_MAP));
+// 番号は、インクルードする前に SK_SHADOW_MAP_SLOT を決めておくと変えられる（全画面の処理は SK_T_SHADOW_MAP_2D）
+#ifndef SK_SHADOW_MAP_SLOT
+#define SK_SHADOW_MAP_SLOT SK_T_SHADOW_MAP
+#endif
+Texture2D shadowMapTex : register(SK_T(SK_SHADOW_MAP_SLOT));
 
 // 平行光源がどれだけ届くか（1：届く、0：影の中、間：境目）
 // worldPos：位置、N：法線（どちらもワールド）

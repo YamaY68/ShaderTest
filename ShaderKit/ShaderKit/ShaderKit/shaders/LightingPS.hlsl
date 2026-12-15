@@ -1,6 +1,7 @@
 #include "Common/Pixel/PixelShader2DHeader.hlsli"
 #include "Frame.hlsli"
 #include "PointLights.hlsli"
+#define SK_SHADOW_MAP_SLOT SK_T_SHADOW_MAP_2D   // 全画面の処理なので 4番で受け取る
 #include "Shadow.hlsli"
 
 // G-Buffer（Renderer がセットする。t0 は色）
