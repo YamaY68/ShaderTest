@@ -12,9 +12,16 @@ cbuffer cbMaterial : register(SK_B(SK_CB_MATERIAL))
     float4 g_diffColor; // テクスチャに掛ける色（a：不透明度）
 }
 
+// 出力先：0番は色、1番は光る量（半透明は、この2枚を必ず両方出す）
+struct LitOutput
+{
+    float4 color : SV_TARGET0;
+    float4 emissive : SV_TARGET1;
+};
+
 // 半透明用：その場で光を当てる（フォワード）
 // ※不透明なモデルには GBufferPS を使う
-float4 main(PS_INPUT PSInput) : SV_TARGET0
+LitOutput main(PS_INPUT PSInput)
 {
     float4 texColor = diffuseMapTexture.Sample(diffuseMapSampler, PSInput.uv);
     if (texColor.a < 0.01f)
@@ -39,5 +46,11 @@ float4 main(PS_INPUT PSInput) : SV_TARGET0
     float3 albedo = texColor.rgb * g_diffColor.rgb;
     float3 color = albedo * (diffuse + g_ambient.rgb) + specular;
 
-    return float4(color, texColor.a * g_diffColor.a);
+    float alpha = texColor.a * g_diffColor.a;
+
+    LitOutput output;
+    output.color = float4(color, alpha);
+    // 光らない。a は色と同じにする（後ろの光る物のにじみを、透けない分だけ弱める）
+    output.emissive = float4(0.0f, 0.0f, 0.0f, alpha);
+    return output;
 }

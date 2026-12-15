@@ -520,7 +520,13 @@ namespace sk
 		// 深度は G-Buffer を描いたシーン用スクリーンのものを借りる（奥の不透明な物と前後を合わせる）
 		// ※描き先は litScreen_ のまま
 		SetDrawZBuffer(sceneScreen_);
+
+		// 光る量も書き先の 1番に付ける（半透明の物も光る量に書けて、ブルームがかかるように）
+		// ※描き先を決めた後に付ける。半透明のシェーダーは 0番（色）と 1番（光る量）の両方を出す決まり
+		SetRenderTargetToShader(RT_EMISSIVE, emissiveScreen_);
 		queue_->ExecuteTransparent(cameraPos_);
+		SetRenderTargetToShader(RT_EMISSIVE, -1);
+
 		SetDrawZBuffer(DX_SCREEN_BACK);   // 借りるのをやめる（描き先の深度を使う状態に戻す）
 		SetUseTextureToShader(SK_T_SHADOW_MAP, -1);   // シャドウマップは半透明でも使うので、ここで外す
 

@@ -24,7 +24,7 @@ ShaderKit で使うシェーダーを自分で書くときに、守らないと�
 |---|---|---|
 | 不透明なモデル（光を当てる） | `GBufferPS.hlsl` | `CreateMaterial("StdModelVS", "自分の.cso")` |
 | 自分で光るモデル（光を当てない） | `EmissivePS.hlsl` | 同上 |
-| 半透明なモデル | `LitPS.hlsl` | `CreateMaterial(..., RenderPass::Transparent)` と `SetBlendMode(DX_BLENDMODE_ALPHA)` |
+| 半透明なモデル | `LitPS.hlsl` | `CreateMaterial(..., RenderPass::Transparent)` と `SetBlendMode(DX_BLENDMODE_ALPHA)`（光るオーラなどは `DX_BLENDMODE_ADD`）。書き方は「3-2」 |
 | ポストエフェクト | `Monotone.hlsl` `Vignette.hlsl` | `renderer.PostEffects().Add("自分の.cso")` |
 | 頂点シェーダー | `StdModelVS_Body.hlsli` | ふつうは `"StdModelVS"` をそのまま使う |
 
@@ -62,6 +62,21 @@ DxLib はモデルを描くとき、ふだんから半透明の混ぜ合わせ�
 
 ### 抜き（透明な部分）
 テクスチャの a が小さい所は `discard` で描かないようにします。a に 0 を書いても、上の理由で消えません。
+
+## 3-2. 半透明のシェーダーの決まり
+
+半透明は、G-Buffer ではなく、光を当てた後の絵の上に描きます。書き先は2枚です。
+
+| 書き先 | 中身 | rgb | a |
+|---|---|---|---|
+| `SV_TARGET0` | 色 | 見える色 | 不透明度 |
+| `SV_TARGET1` | 光る量（ブルーム用） | 光る色 × 強さ（光らないなら 0） | **色と同じ不透明度** |
+
+- **2枚とも必ず出してください。** 1番を出さないと、光る量の中身が不定になることがあります。
+- 2枚とも、マテリアルのブレンドモードで混ぜ合わせられます。
+  - 加算（`DX_BLENDMODE_ADD`）なら、光る量も足されます。重なるほど明るくにじみます。
+  - 半透明（`DX_BLENDMODE_ALPHA`）で光る量を 0 にすると、後ろの光る物のにじみが、透けない分だけ弱まります。
+- 手本は `LitPS.hlsl` です。
 
 ---
 
