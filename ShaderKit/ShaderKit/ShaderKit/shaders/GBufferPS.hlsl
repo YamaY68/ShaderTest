@@ -21,6 +21,7 @@ struct GBufferOutput
 };
 
 // 不透明なモデル用：G-Buffer に書き出す
+// ※自分で G-Buffer に書くシェーダーを作るときは、README.md の「G-Buffer に書くときの決まり」を守る（w はいつも 1 など）
 GBufferOutput main(PS_INPUT PSInput)
 {
     float4 texColor = diffuseMapTexture.Sample(diffuseMapSampler, PSInput.uv);

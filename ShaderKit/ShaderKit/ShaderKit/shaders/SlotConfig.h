@@ -4,6 +4,8 @@
 #ifndef SK_SLOT_CONFIG_H
 #define SK_SLOT_CONFIG_H
 
+// ※自分でシェーダーを書くときの決まり（どの番号が空いているかなど）は、ShaderKit の README.md を見る
+
 // 定数バッファのスロット番号（DxLib が b0～b3 を使うので b4 から）
 #define SK_CB_FRAME     4   // カメラ・ライト（1フレーム1回）
 #define SK_CB_MATERIAL  7   // マテリアル個別

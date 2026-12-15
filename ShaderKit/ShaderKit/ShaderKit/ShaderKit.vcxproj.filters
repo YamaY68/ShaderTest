@@ -109,6 +109,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <None Include="README.md" />
     <None Include="shaders\Frame.hlsli" />
     <None Include="shaders\StdModelVS_Body.hlsli" />
     <None Include="shaders\SkVertexToPixel.hlsli" />

@@ -173,6 +173,7 @@
     <ClInclude Include="Src\RenderQueue.h" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="README.md" />
     <None Include="shaders\Frame.hlsli" />
     <None Include="shaders\NormalMap.hlsli" />
     <None Include="shaders\PointLights.hlsli" />
