@@ -233,6 +233,31 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	bool showFrames = false;
 	bool prevKeyF = false;
 
+	// 騎士の体を表すカプセル（フレームの番号から番号まで、と半径）
+	// ※番号は F キーの表示で調べたもの。半径は体より少し細めにする（自分の影で体が黒くならないように）
+	struct BoneCapsule
+	{
+		int frameA;
+		int frameB;
+		float radius;
+	};
+	const BoneCapsule BODY_CAPSULES[] = {
+		{ 0, 3, 20.0f },    // 胴（腰 → 背骨の上）
+		{ 4, 6, 12.0f },    // 首 → 頭
+		{ 10, 11, 9.0f },   // 画面右の上腕（肩 → 肘）
+		{ 11, 12, 8.0f },   // 画面右の前腕（肘 → 手首）
+		{ 35, 36, 9.0f },   // 画面左の上腕
+		{ 36, 37, 8.0f },   // 画面左の前腕
+		{ 59, 60, 11.0f },  // 画面右の太もも（股 → 膝）
+		{ 60, 61, 9.0f },   // 画面右のすね（膝 → 足首）
+		{ 64, 65, 11.0f },  // 画面左の太もも
+		{ 65, 66, 9.0f },   // 画面左のすね
+	};
+
+	// V キー：カプセルを線で表示する（番号と半径が体に合っているかを見る用）
+	bool showCapsules = false;
+	bool prevKeyV = false;
+
 	// 点光源（騎士の周りを回る3つ）
 	constexpr int NUM_POINT_LIGHT = 3;
 	const sk::Float3 POINT_COLORS[NUM_POINT_LIGHT] = {
@@ -402,6 +427,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKeyF = keyF;
 
+		// V キー：カプセルの線の表示を切り替える
+		bool keyV = CheckHitKey(KEY_INPUT_V) != 0;
+		if (keyV && !prevKeyV)
+		{
+			showCapsules = !showCapsules;
+		}
+		prevKeyV = keyV;
+
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -453,16 +486,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 			if (capsuleShadow)
 			{
-				// 足元から頭までを、カプセル1本で表す（下の丸みが床にちょうど乗るように、両端を半径分内側にする）
-				constexpr float PLAYER_HEIGHT = 170.0f;
-				constexpr float PLAYER_RADIUS = 25.0f;
-				VECTOR feet = MV1GetPosition(player);
+				// 骨に沿ったカプセルで体を表す（骨の位置はアニメーションで動くので、毎フレーム作り直す）
+				for (const BoneCapsule& bone : BODY_CAPSULES)
+				{
+					VECTOR a = MV1GetFramePosition(player, bone.frameA);
+					VECTOR b = MV1GetFramePosition(player, bone.frameB);
 
-				sk::ShadowCapsule body;
-				body.a = { feet.x, feet.y + PLAYER_RADIUS, feet.z };
-				body.b = { feet.x, feet.y + PLAYER_HEIGHT - PLAYER_RADIUS, feet.z };
-				body.radius = PLAYER_RADIUS;
-				renderer.SubmitShadowCapsule(body);
+					sk::ShadowCapsule capsule;
+					capsule.a = { a.x, a.y, a.z };
+					capsule.b = { b.x, b.y, b.z };
+					capsule.radius = bone.radius;
+					renderer.SubmitShadowCapsule(capsule);
+				}
 			}
 		}
 		else
@@ -489,6 +524,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			}
 		}
 
+		// カプセルを線で表示する（Z バッファを使わないので、体の上に重ねて見える）
+		if (showCapsules)
+		{
+			for (const BoneCapsule& bone : BODY_CAPSULES)
+			{
+				DrawCapsule3D(MV1GetFramePosition(player, bone.frameA), MV1GetFramePosition(player, bone.frameB),
+					bone.radius, 8, GetColor(0, 255, 0), GetColor(0, 0, 0), FALSE);
+			}
+		}
+
 		DrawFormatString(10, 10, GetColor(255, 255, 255), "%s", sk::GetVersion());
 		DrawFormatString(10, 30, GetColor(255, 255, 0), "[1] モノクロ：%s  [2] ビネット：%s",
 			monotone.IsEnabled() ? "ON" : "OFF",
@@ -509,8 +554,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		DrawFormatString(10, 150, GetColor(255, 255, 0), "[P] 影のぼかし：%d  [C] 騎士の影：%s",
 			renderer.Shadow().softness,
 			capsuleShadow ? "カプセル" : "シャドウマップ");
-		DrawFormatString(10, 170, GetColor(255, 255, 0), "[F] フレームの番号：%s",
-			showFrames ? "ON" : "OFF");
+		DrawFormatString(10, 170, GetColor(255, 255, 0), "[F] フレームの番号：%s  [V] カプセルの線：%s",
+			showFrames ? "ON" : "OFF",
+			showCapsules ? "ON" : "OFF");
 
 		ScreenFlip();
 	}
