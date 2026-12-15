@@ -229,6 +229,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	bool capsuleShadow = false;
 	bool prevKeyC = false;
 
+	// F キー：騎士のフレームの番号を、その場所に表示する（カプセルを作るときに、どの番号がどこかを調べる用）
+	bool showFrames = false;
+	bool prevKeyF = false;
+
 	// 点光源（騎士の周りを回る3つ）
 	constexpr int NUM_POINT_LIGHT = 3;
 	const sk::Float3 POINT_COLORS[NUM_POINT_LIGHT] = {
@@ -390,6 +394,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		prevKeyC = keyC;
 
+		// F キー：フレームの番号の表示を切り替える
+		bool keyF = CheckHitKey(KEY_INPUT_F) != 0;
+		if (keyF && !prevKeyF)
+		{
+			showFrames = !showFrames;
+		}
+		prevKeyF = keyF;
+
 		// アニメーションを進める（最後まで行ったら最初に戻る）
 		float totalTime = MV1GetAttachAnimTotalTime(player, attachNo);
 		animTime += 0.5f;
@@ -460,6 +472,23 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 		renderer.EndFrame();
 
+		// フレームの番号を、その場所に表示する（EndFrame の後なので、絵の上に重ねて描かれる）
+		if (showFrames)
+		{
+			int frameNum = MV1GetFrameNum(player);
+			for (int i = 0; i < frameNum; i++)
+			{
+				// フレームのワールドの位置 → 画面の位置（z が 0～1 の間なら、カメラの前にある）
+				VECTOR screen = ConvWorldPosToScreenPos(MV1GetFramePosition(player, i));
+				if (screen.z > 0.0f && screen.z < 1.0f)
+				{
+					DrawCircle(static_cast<int>(screen.x), static_cast<int>(screen.y), 2, GetColor(255, 0, 0), TRUE);
+					DrawFormatString(static_cast<int>(screen.x) + 4, static_cast<int>(screen.y) - 8,
+						GetColor(255, 255, 255), "%d", i);
+				}
+			}
+		}
+
 		DrawFormatString(10, 10, GetColor(255, 255, 255), "%s", sk::GetVersion());
 		DrawFormatString(10, 30, GetColor(255, 255, 0), "[1] モノクロ：%s  [2] ビネット：%s",
 			monotone.IsEnabled() ? "ON" : "OFF",
@@ -480,6 +509,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		DrawFormatString(10, 150, GetColor(255, 255, 0), "[P] 影のぼかし：%d  [C] 騎士の影：%s",
 			renderer.Shadow().softness,
 			capsuleShadow ? "カプセル" : "シャドウマップ");
+		DrawFormatString(10, 170, GetColor(255, 255, 0), "[F] フレームの番号：%s",
+			showFrames ? "ON" : "OFF");
 
 		ScreenFlip();
 	}
