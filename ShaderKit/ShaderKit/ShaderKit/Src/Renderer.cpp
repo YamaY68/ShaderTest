@@ -68,9 +68,10 @@ namespace sk
 		// DebugViewPS.hlsl の cbDebugView と同じ並び
 		struct DebugViewParams
 		{
-			float scale;    // 掛ける値
-			float offset;   // 足す値
-			float pad[2];   // 16バイトにそろえるため
+			float scale;       // 掛ける値
+			float offset;      // 足す値
+			float normalize;   // 1 なら、先に長さを 1 にする（法線用）
+			float pad;         // 16バイトにそろえるため
 		};
 		static_assert(sizeof(DebugViewParams) % 16 == 0, "DebugViewParams は16バイトの倍数にしてください");
 	}
@@ -562,6 +563,7 @@ namespace sk
 		bool useDebugEffect = false;
 		float scale = 1.0f;
 		float offset = 0.0f;
+		bool normalize = false;
 
 		switch (debugView_)
 		{
@@ -578,6 +580,7 @@ namespace sk
 			useDebugEffect = true;
 			scale = 0.5f;             // -1～1 → 0～1
 			offset = 0.5f;
+			normalize = true;         // 法線の長さには質感の番号が入っているので、長さ 1 に戻して映す
 			break;
 
 		case DebugView::Position:
@@ -604,7 +607,7 @@ namespace sk
 		SetDrawScreenKeepCamera(DX_SCREEN_BACK);
 		if (useDebugEffect)
 		{
-			debugViewEffect_->SetParams(DebugViewParams{ scale, offset, { 0.0f, 0.0f } });
+			debugViewEffect_->SetParams(DebugViewParams{ scale, offset, normalize ? 1.0f : 0.0f, 0.0f });
 			debugViewEffect_->Draw(result, desc_.screenWidth, desc_.screenHeight);
 		}
 		else
