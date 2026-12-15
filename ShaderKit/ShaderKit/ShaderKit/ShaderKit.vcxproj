@@ -153,6 +153,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\ShaderKit\PointLight.h" />
+    <ClInclude Include="include\ShaderKit\ShadowCapsule.h" />
     <ClInclude Include="include\ShaderKit\Surface.h" />
     <ClInclude Include="Src\Blur.h" />
     <ClInclude Include="Src\EmbeddedShaders.h" />

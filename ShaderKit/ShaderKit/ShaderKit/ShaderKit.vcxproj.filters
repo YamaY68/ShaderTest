@@ -101,6 +101,9 @@
     <ClInclude Include="include\ShaderKit\PointLight.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
+    <ClInclude Include="include\ShaderKit\ShadowCapsule.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
     <ClInclude Include="include\ShaderKit\Surface.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>

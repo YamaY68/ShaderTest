@@ -33,9 +33,11 @@ namespace sk
 		// LightingPS.hlsl の cbLights と同じ並び
 		struct LightsData
 		{
-			Float4 info;                                // x：点光源の数
-			Float4 posRange[SK_MAX_POINT_LIGHTS];       // xyz：位置、w：届く範囲
-			Float4 color[SK_MAX_POINT_LIGHTS];          // rgb：色 × 強さ
+			Float4 info;                                    // x：点光源の数、y：カプセルの数
+			Float4 posRange[SK_MAX_POINT_LIGHTS];           // xyz：位置、w：届く範囲
+			Float4 color[SK_MAX_POINT_LIGHTS];              // rgb：色 × 強さ、w：カプセルの影を落とすか（1：落とす）
+			Float4 capsuleA[SK_MAX_SHADOW_CAPSULES];        // xyz：片方の端、w：半径
+			Float4 capsuleB[SK_MAX_SHADOW_CAPSULES];        // xyz：もう片方の端
 		};
 		static_assert(sizeof(LightsData) % 16 == 0, "LightsData は16バイトの倍数にしてください");
 
@@ -75,7 +77,7 @@ namespace sk
 
 	Renderer::Renderer(void)
 		: initialized_(false), normalMapEnabled_(true), cameraPos_{ 0.0f, 0.0f, 0.0f },
-		warnedTooManyLights_(false),
+		warnedTooManyLights_(false), warnedTooManyCapsules_(false),
 		sceneScreen_(-1), emissiveScreen_(-1), normalScreen_(-1), positionScreen_(-1), shadowMap_(-1),
 		litScreen_(-1), bloomScreen_(-1), copyPS_(-1), shadowPS_(-1), debugView_(DebugView::None)
 	{
@@ -243,6 +245,7 @@ namespace sk
 		materials_.clear();
 		frameCB_.reset();
 		pointLights_.clear();
+		capsules_.clear();
 		shaders_.reset();
 		lightsCB_.reset();
 		surfacesCB_.reset();
@@ -367,6 +370,21 @@ namespace sk
 		pointLights_.push_back(light);
 	}
 
+	void Renderer::SubmitShadowCapsule(const ShadowCapsule& capsule)
+	{
+		if (static_cast<int>(capsules_.size()) >= SK_MAX_SHADOW_CAPSULES)
+		{
+			// 多すぎる分は無視する（注意は一度だけ）
+			if (!warnedTooManyCapsules_)
+			{
+				printfDx("[ShaderKit] 影のカプセルが %d 個を超えたので、超えた分は使いません\n", SK_MAX_SHADOW_CAPSULES);
+				warnedTooManyCapsules_ = true;
+			}
+			return;
+		}
+		capsules_.push_back(capsule);
+	}
+
 	int Renderer::AddSurface(const Surface& surface)
 	{
 		if (static_cast<int>(surfaces_.size()) >= SK_MAX_SURFACES)
@@ -443,12 +461,22 @@ namespace sk
 		// 点光源の一覧を GPU に送る
 		LightsData lights = {};
 		int count = static_cast<int>(pointLights_.size());
-		lights.info = { static_cast<float>(count), 0.0f, 0.0f, 0.0f };
+		int capsuleCount = static_cast<int>(capsules_.size());
+		lights.info = { static_cast<float>(count), static_cast<float>(capsuleCount), 0.0f, 0.0f };
 		for (int i = 0; i < count; i++)
 		{
 			const PointLight& p = pointLights_[i];
 			lights.posRange[i] = { p.position.x, p.position.y, p.position.z, p.range };
-			lights.color[i] = { p.color.x * p.intensity, p.color.y * p.intensity, p.color.z * p.intensity, 1.0f };
+			lights.color[i] = { p.color.x * p.intensity, p.color.y * p.intensity, p.color.z * p.intensity,
+				p.castShadow ? 1.0f : 0.0f };
+		}
+
+		// 影を落とすカプセル（点光源と同じ定数バッファで送る。新しい番号を増やさないため）
+		for (int i = 0; i < capsuleCount; i++)
+		{
+			const ShadowCapsule& c = capsules_[i];
+			lights.capsuleA[i] = { c.a.x, c.a.y, c.a.z, c.radius };
+			lights.capsuleB[i] = { c.b.x, c.b.y, c.b.z, 0.0f };
 		}
 		lightsCB_->UploadRaw(&lights, sizeof(LightsData));
 		lightsCB_->Bind(ShaderStage::Pixel, SK_CB_LIGHTS);
@@ -497,6 +525,7 @@ namespace sk
 
 		queue_->Clear();
 		pointLights_.clear();
+		capsules_.clear();
 
 		// 光る量をぼかす（ブルームがオフでも、確認用に表示するときはぼかす）
 		int glow = -1;

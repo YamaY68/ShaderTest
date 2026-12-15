@@ -23,6 +23,9 @@
 
 // 質感の最大数（0番は「標準（光沢なし）」として最初からある）
 #define SK_MAX_SURFACES 16
+
+// 影を落とすカプセルの最大数（点光源と同じ定数バッファに入れる）
+#define SK_MAX_SHADOW_CAPSULES 16
 // HLSL 用：数字から register(b4) の "b4" を作る
 #ifndef __cplusplus
 #define SK_B_IMPL(n) b##n

@@ -10,6 +10,7 @@
 #include "PostEffect.h"
 #include "PostEffectChain.h"
 #include "PointLight.h"
+#include "ShadowCapsule.h"
 #include "Surface.h"
 namespace sk
 {

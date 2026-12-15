@@ -28,7 +28,8 @@ float4 main(PS_INPUT PSInput) : SV_TARGET0
 
     // 平行光源（影の中では届かない）
     float3 L = normalize(-g_lightDir.xyz);
-    float shadow = GetShadow(worldPos, N);
+    // シャドウマップとカプセルの、暗い方を使う（同じ物の影が二重に暗くならないように）
+    float shadow = min(GetShadow(worldPos, N), CapsuleVisibility(worldPos, L, 10000.0f));
     float3 diffuse = g_lightColor.rgb * saturate(dot(N, L)) * shadow;
     float3 specular = g_lightColor.rgb * Specular(N, L, V, surface) * shadow;
 
