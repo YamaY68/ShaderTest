@@ -1,7 +1,80 @@
-# ShaderKit：自分でシェーダーを書くときの決まり
+# ShaderKit：使い方と、自分でシェーダーを書くときの決まり
 
-ShaderKit で使うシェーダーを自分で書くときに、守らないと絵が壊れる決まりをまとめたものです。
+「0」は、ShaderKit を別のプロジェクトで使うときの手順と決まりです。
+「1」から後は、ShaderKit で使うシェーダーを自分で書くときに、守らないと絵が壊れる決まりをまとめたものです。
 ここに書いてある決まりは、コードを読まないと分からず、破っても**エラーにはならずに見た目だけが崩れる**ものが多いので、書く前に一度読んでください。
+
+---
+
+## 0. 別のプロジェクトで使う
+
+### 0-1. 用意するもの
+ShaderKit のソリューションで、**x64 の Debug と Release を両方**ビルドし、使う側のプロジェクトに次のようにコピーします。
+
+```
+（使う側のプロジェクト）
+└ ShaderKit
+   ├ include\ShaderKit\…        ← このライブラリの include\ShaderKit を丸ごと
+   ├ lib\Debug\ShaderKit.lib    ← x64\Debug\ShaderKit.lib
+   ├ lib\Release\ShaderKit.lib  ← x64\Release\ShaderKit.lib
+   ├ shaders\…                  ← 自分でシェーダーを書くときだけ（.hlsli と SlotConfig.h）
+   └ README.md
+```
+
+- ライブラリのシェーダーは `.lib` に入っているので、`.cso` をコピーする必要はありません。
+- ShaderKit を直したときは、**`.lib` と `include` を両方**コピーし直してください。片方だけだと、ビルドは通るのに実行中に落ちることがあります。
+
+### 0-2. 使う側のプロジェクトの設定（x64、Debug と Release の両方）
+
+| 場所 | 設定 |
+|---|---|
+| C/C++ → 追加のインクルードディレクトリ | `$(ProjectDir)ShaderKit\include;$(DXLIB_DIR)` |
+| リンカー → 追加のライブラリディレクトリ | `$(ProjectDir)ShaderKit\lib\$(Configuration);$(DXLIB_DIR)` |
+| リンカー → 追加の依存ファイル | `ShaderKit.lib` |
+| C/C++ → ランタイムライブラリ | Debug：`/MTd`、Release：`/MT`（ずれると LNK2038） |
+| C/C++ → C++ 言語標準 | C++20 |
+| 文字セット | マルチバイト |
+
+自分でシェーダーを書くときは、`.hlsl` の HLSL コンパイラの設定で次のようにします。
+- シェーダーモデル：5.0
+- 追加のインクルードディレクトリ：`$(ProjectDir)ShaderKit\shaders`
+- オブジェクトファイル名：`$(ProjectDir)Data\Shader\%(Filename).cso`（`RendererDesc::shaderDir` と同じ場所）
+
+### 0-3. 1フレームの流れ
+1. 初期化（1回だけ）：`DxLib_Init` の後に `Renderer::Init`。使うマテリアルをここで作る。
+2. 毎フレーム：
+   1. Update で、モデルの位置やアニメーションを全部決める。
+   2. カメラを設定する（`BeginFrame` より前。DxLib のカメラは `SetDrawScreen` で戻るので、その後に）。
+   3. `BeginFrame(カメラの位置)`
+   4. 描く物を `Submit`、点光源を `SubmitPointLight` で登録する（`MV1DrawModel` の代わり）。
+   5. `EndFrame`：影・ライティング・半透明・ブルーム・ポストエフェクトまで描いて、バックバッファに写す。
+   6. UI や文字を描く（**`EndFrame` より前に DxLib で直接描いた物は、ShaderKit の絵で上書きされて消える**）。
+   7. `ScreenFlip`
+3. 終わり：`DxLib_End` の前に `Renderer::Shutdown`。
+
+### 0-4. マテリアルの決まり
+- `CreateMaterial` で作ったマテリアルは消す関数がなく、`Shutdown` まで残ります。**同じ種類は1回だけ作って**、使い回してください（敵が出るたびに作ると増え続けます）。
+- 同じマテリアルを使う物は、中身（パラメータ）を共有しています。1体のために書き換えると全員が変わるので、1体ずつ違う値は `Submit` ごとの値（`instance`）で渡します（「5. マテリアルのパラメータと、Submit ごとの値の使い分け」）。
+
+### 0-5. ShaderKit を通さない 3D の描画（Effekseer、デバッグ用の線など）
+`EndFrame` の後に描くと、シーンの深度がないので、物の後ろにあっても手前に見えます。`SetAfterTransparent` に関数を登録すると、`EndFrame` の中の、半透明を描いた直後に呼ばれます。
+
+- 描き先：光を当てた後の絵（この後にブルームとポストエフェクトがかかる）。
+- 深度：G-Buffer を描いたときのものを借りている（物の後ろでは隠れる）。
+- カメラ：ゲーム側で設定したまま。
+- 光る量の書き先とシャドウマップは外してある（ここで描いた物は、ブルームの元にはならない）。
+- 一度登録すれば、毎フレーム呼ばれます。やめるときは `nullptr` を渡します。
+- 関数がゲーム側の変数を参照で使うときは、その変数が `Shutdown` まで生きているようにしてください。
+
+```cpp
+renderer.SetAfterTransparent([&]()
+{
+    DrawEffekseer3D();    // 更新（UpdateEffekseer3D）は、1フレームに1回、別の所で
+#ifdef _DEBUG
+    DrawDebugLines();     // 当たり判定の線など
+#endif
+});
+```
 
 ---
 
