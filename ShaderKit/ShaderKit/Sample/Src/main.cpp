@@ -188,6 +188,21 @@ namespace
 		}
 	}
 
+	// 床の格子を線で描く（半透明の直後に呼ぶ関数から描くので、物の後ろでは隠れる）
+	void DrawFloorGrid(float y)
+	{
+		constexpr float HALF = 600.0f;       // 格子の広さの半分
+		constexpr float STEP = 100.0f;       // 線の間隔
+		constexpr float CENTER_Z = -300.0f;  // 床の中心
+		const unsigned int color = GetColor(0, 255, 255);
+
+		for (float d = -HALF; d <= HALF; d += STEP)
+		{
+			DrawLine3D(VGet(d, y, CENTER_Z - HALF), VGet(d, y, CENTER_Z + HALF), color);   // 奥行きの向きの線
+			DrawLine3D(VGet(-HALF, y, CENTER_Z + d), VGet(HALF, y, CENTER_Z + d), color);  // 横の向きの線
+		}
+	}
+
 	// キーで切り替える状態（ShaderKit の設定に入っていないもの）
 	struct Toggles
 	{
@@ -200,6 +215,7 @@ namespace
 		bool showFrames = false;        // F キー：騎士のフレームの番号
 		bool showCapsules = false;      // V キー：騎士のカプセルの線
 		bool special = false;           // Q キー：特殊攻撃（剣を赤く光らせ、オーラを出す）
+		bool showGrid = false;          // G キー：床の格子（半透明の直後に呼ぶ関数で描く）
 	};
 
 	const char* OnOff(bool on)
@@ -230,7 +246,7 @@ namespace
 			renderer.Shadow().softness, t.capsuleShadow ? "カプセル" : "シャドウマップ");
 		DrawFormatString(10, 170, YELLOW, "[F] フレームの番号：%s  [V] カプセルの線：%s",
 			OnOff(t.showFrames), OnOff(t.showCapsules));
-		DrawFormatString(10, 190, YELLOW, "[Q] 特殊攻撃：%s", OnOff(t.special));
+		DrawFormatString(10, 190, YELLOW, "[Q] 特殊攻撃：%s  [G] 床の格子：%s", OnOff(t.special), OnOff(t.showGrid));
 	}
 }
 
@@ -393,6 +409,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	SetCameraNearFar(1.0f, 10000.0f);
 	SetCameraPositionAndTarget_UpVecY(cameraPos, VGet(0.0f, 0.0f, 0.0f));
 
+	// 半透明の直後に描く物（ShaderKit を通さない 3D の描画。ゲームでは Effekseer もここで描く）
+	renderer.SetAfterTransparent([&]()
+	{
+		if (toggles.showGrid)
+		{
+			DrawFloorGrid(-99.0f);   // 床の上面（-100）より少し上（床と同じ高さだと、ちらつくため）
+		}
+	});
+
 	KeyInput keys;
 
 	while (ProcessMessage() == 0 && CheckHitKey(KEY_INPUT_ESCAPE) == 0)
@@ -508,6 +533,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		if (keys.Pressed(KEY_INPUT_Q))
 		{
 			toggles.special = !toggles.special;
+		}
+
+		// G キー：床の格子
+		if (keys.Pressed(KEY_INPUT_G))
+		{
+			toggles.showGrid = !toggles.showGrid;
 		}
 
 		// ---- 動かす ----

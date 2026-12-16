@@ -220,6 +220,9 @@ namespace sk
 	{
 		// 作ったものだけ消す（何回呼んでも安全。Init の途中で失敗したときにも呼ぶ）
 
+		// 登録された関数を捨てる（ゲーム側の変数を参照していることがあるので、Renderer より先に消えても困らないように）
+		afterTransparent_ = nullptr;
+
 		// スクリーン
 		int* screens[] = {
 			&sceneScreen_, &emissiveScreen_, &normalScreen_, &positionScreen_,
@@ -386,6 +389,11 @@ namespace sk
 		capsules_.push_back(capsule);
 	}
 
+	void Renderer::SetAfterTransparent(std::function<void(void)> draw)
+	{
+		afterTransparent_ = std::move(draw);
+	}
+
 	int Renderer::AddSurface(const Surface& surface)
 	{
 		if (static_cast<int>(surfaces_.size()) >= SK_MAX_SURFACES)
@@ -528,9 +536,17 @@ namespace sk
 		SetRenderTargetToShader(RT_EMISSIVE, emissiveScreen_);
 		queue_->ExecuteTransparent(cameraPos_);
 		SetRenderTargetToShader(RT_EMISSIVE, -1);
+		SetUseTextureToShader(SK_T_SHADOW_MAP, -1);   // シャドウマップは半透明でも使うので、ここで外す
+
+		// ゲーム側の描画（Effekseer、デバッグ用の線など）
+		// ・描き先は litScreen_ のまま、深度も sceneScreen_ のものを借りたまま（物の後ろでは隠れる）
+		// ・光る量の書き先とシャドウマップは外してから呼ぶ（DxLib や Effekseer のシェーダーが何を書くか分からないため）
+		if (afterTransparent_)
+		{
+			afterTransparent_();
+		}
 
 		SetDrawZBuffer(DX_SCREEN_BACK);   // 借りるのをやめる（描き先の深度を使う状態に戻す）
-		SetUseTextureToShader(SK_T_SHADOW_MAP, -1);   // シャドウマップは半透明でも使うので、ここで外す
 
 		queue_->Clear();
 		pointLights_.clear();

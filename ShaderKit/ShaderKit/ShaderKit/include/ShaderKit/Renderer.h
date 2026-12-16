@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <functional>
 #include "Types.h"
 #include "LightSettings.h"
 #include "BloomSettings.h"
@@ -113,6 +114,12 @@ namespace sk
 		void SubmitExcluding(int modelHandle, const std::vector<int>& excludeFrames,
 			const Material& material, const Float4& instance = { 0.0f, 0.0f, 0.0f, 0.0f });
 
+		// 半透明の直後に呼ぶ関数の登録（Effekseer やデバッグ用の線など、ShaderKit を通さずに描く 3D の物用）
+		// ・描き先は光を当てた後の絵。深度はシーンのものを借りているので、物の後ろでは隠れる
+		// ・この後にブルームとポストエフェクトがかかる（光る量には書けないので、ブルームの元にはならない）
+		// ・一度登録すれば、毎フレーム EndFrame の中で呼ばれる。やめるときは nullptr を渡す
+		void SetAfterTransparent(std::function<void(void)> draw);
+
 		// フレームの終わり：登録されたものを描き、光を当て、ブルームとポストエフェクトをかけて画面に写す
 		void EndFrame(void);
 
@@ -161,5 +168,6 @@ namespace sk
 		int copyPS_;           // 最後に画面に写すときのシェーダー
 		int shadowPS_;         // シャドウマップに距離を書くシェーダー
 		DebugView debugView_;  // 最後に画面に写すもの
+		std::function<void(void)> afterTransparent_;   // 半透明の直後に呼ぶ関数（ゲーム側の描画）
 	};
 }
