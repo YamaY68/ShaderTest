@@ -13,6 +13,7 @@
 #include "../generated/ShadowDepthPS.h"
 #include "../generated/Monotone.h"
 #include "../generated/Vignette.h"
+#include "../generated/UnlitPS.h"
 #include "../generated/StdModelVS_1F.h"
 #include "../generated/StdModelVS_4F.h"
 #include "../generated/StdModelVS_8F.h"
@@ -46,6 +47,7 @@ namespace sk
 			SK_EMBED(ShadowDepthPS),
 			SK_EMBED(Monotone),
 			SK_EMBED(Vignette),
+			SK_EMBED(UnlitPS),
 			SK_EMBED(StdModelVS_1F),
 			SK_EMBED(StdModelVS_4F),
 			SK_EMBED(StdModelVS_8F),

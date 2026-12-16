@@ -216,6 +216,7 @@ namespace
 		bool showCapsules = false;      // V キー：騎士のカプセルの線
 		bool special = false;           // Q キー：特殊攻撃（剣を赤く光らせ、オーラを出す）
 		bool showGrid = false;          // G キー：床の格子（半透明の直後に呼ぶ関数で描く）
+		bool unlitMoon = false;         // U キー：白い月を「光を当てず光りもしない」で描く
 	};
 
 	const char* OnOff(bool on)
@@ -247,6 +248,7 @@ namespace
 		DrawFormatString(10, 170, YELLOW, "[F] フレームの番号：%s  [V] カプセルの線：%s",
 			OnOff(t.showFrames), OnOff(t.showCapsules));
 		DrawFormatString(10, 190, YELLOW, "[Q] 特殊攻撃：%s  [G] 床の格子：%s", OnOff(t.special), OnOff(t.showGrid));
+		DrawFormatString(10, 210, YELLOW, "[U] 白い月：%s", t.unlitMoon ? "光を当てない" : "ふつう");
 	}
 }
 
@@ -348,6 +350,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	redMat.SetPSParams(LitParams{ { 1.0f, 0.5f, 0.5f, 1.0f } });
 	glassMat.SetPSParams(LitParams{ { 0.5f, 0.7f, 1.0f, 0.5f } });   // 青っぽく半分透ける
 	glassMat.SetBlendMode(DX_BLENDMODE_ALPHA);
+
+	// 光を当てず光りもしない（スカイドームなど用）。U キーで白い月をこれに切り替えて見比べる
+	sk::Material& unlitMat = renderer.CreateMaterial("StdModelVS", "UnlitPS.cso");
+	unlitMat.SetPSParams(LitParams{ { 1.0f, 1.0f, 1.0f, 1.0f } });
+	unlitMat.SetCastShadow(false);   // スカイドームと同じく、影も落とさない
 
 	// 騎士
 	sk::Material& playerMat = renderer.CreateMaterial("StdModelVS", "GBufferPS.cso");
@@ -541,6 +548,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			toggles.showGrid = !toggles.showGrid;
 		}
 
+		// U キー：白い月を「光を当てず光りもしない」に切り替える
+		if (keys.Pressed(KEY_INPUT_U))
+		{
+			toggles.unlitMoon = !toggles.unlitMoon;
+		}
+
 		// ---- 動かす ----
 
 		// アニメーションを進める（最後まで行ったら最初に戻る）
@@ -592,7 +605,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 		// わざと半透明を先に登録（それでも最後に描かれるはず）
 		renderer.Submit(moonC, glassMat);
-		renderer.Submit(moonA, whiteMat);
+		renderer.Submit(moonA, toggles.unlitMoon ? unlitMat : whiteMat);
 		renderer.Submit(moonB, redMat);
 		renderer.Submit(floorModel, floorMat);
 

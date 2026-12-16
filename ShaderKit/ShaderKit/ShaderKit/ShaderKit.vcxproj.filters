@@ -132,6 +132,7 @@
     <FxCompile Include="shaders\StdModelVS_N4F.hlsl" />
     <FxCompile Include="shaders\StdModelVS_N8F.hlsl" />
     <FxCompile Include="shaders\EmissivePS.hlsl" />
+    <FxCompile Include="shaders\UnlitPS.hlsl" />
     <FxCompile Include="shaders\EmissiveAdd.hlsl" />
     <FxCompile Include="shaders\BlurPS.hlsl" />
     <FxCompile Include="shaders\GBufferPS.hlsl" />

@@ -14,7 +14,7 @@ ShaderKit で使うシェーダーを自分で書くときに、守らないと�
 - **ライブラリと同じ名前は使わないでください。** 埋め込みの方が先に見つかるので、自分のファイルは読まれません。
 
 ライブラリのシェーダーの名前：
-`BlurPS` `CopyPS` `DebugViewPS` `EmissiveAdd` `EmissivePS` `GBufferPS` `LightingPS` `LitPS` `ShadowDepthPS` `Monotone` `Vignette` `StdModelVS_1F` `StdModelVS_4F` `StdModelVS_8F` `StdModelVS_N1F` `StdModelVS_N4F` `StdModelVS_N8F`
+`BlurPS` `CopyPS` `DebugViewPS` `EmissiveAdd` `EmissivePS` `GBufferPS` `LightingPS` `LitPS` `ShadowDepthPS` `Monotone` `Vignette` `UnlitPS` `StdModelVS_1F` `StdModelVS_4F` `StdModelVS_8F` `StdModelVS_N1F` `StdModelVS_N4F` `StdModelVS_N8F`
 
 ---
 
@@ -24,6 +24,7 @@ ShaderKit で使うシェーダーを自分で書くときに、守らないと�
 |---|---|---|
 | 不透明なモデル（光を当てる） | `GBufferPS.hlsl` | `CreateMaterial("StdModelVS", "自分の.cso")` |
 | 自分で光るモデル（光を当てない） | `EmissivePS.hlsl` | 同上 |
+| 光を当てず光りもしないモデル（スカイドームなど） | `UnlitPS.hlsl` | 同上。影を落とさないなら `SetCastShadow(false)` |
 | 半透明なモデル | `LitPS.hlsl` | `CreateMaterial(..., RenderPass::Transparent)` と `SetBlendMode(DX_BLENDMODE_ALPHA)`（光るオーラなどは `DX_BLENDMODE_ADD`）。書き方は「3-2」 |
 | ポストエフェクト | `Monotone.hlsl` `Vignette.hlsl` | `renderer.PostEffects().Add("自分の.cso")` |
 | 頂点シェーダー | `StdModelVS_Body.hlsli` | ふつうは `"StdModelVS"` をそのまま使う |
