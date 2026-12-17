@@ -217,7 +217,11 @@ namespace
 		bool special = false;           // Q キー：特殊攻撃（剣を赤く光らせ、オーラを出す）
 		bool showGrid = false;          // G キー：床の格子（半透明の直後に呼ぶ関数で描く）
 		bool unlitMoon = false;         // U キー：白い月を「光を当てず光りもしない」で描く
+		int fogMode = 0;                // H キー：フォグ（0：なし 1：距離 2：距離＋高さ）
+		bool playerFog = true;          // J キー：騎士がフォグを受けるか
 	};
+
+	const char* const FOG_MODE_NAMES[3] = { "なし", "距離", "距離＋高さ" };
 
 	const char* OnOff(bool on)
 	{
@@ -249,6 +253,8 @@ namespace
 			OnOff(t.showFrames), OnOff(t.showCapsules));
 		DrawFormatString(10, 190, YELLOW, "[Q] 特殊攻撃：%s  [G] 床の格子：%s", OnOff(t.special), OnOff(t.showGrid));
 		DrawFormatString(10, 210, YELLOW, "[U] 白い月：%s", t.unlitMoon ? "光を当てない" : "ふつう");
+		DrawFormatString(10, 230, YELLOW, "[H] フォグ：%s  [J] 騎士のフォグ：%s",
+			FOG_MODE_NAMES[t.fogMode], t.playerFog ? "受ける" : "受けない");
 	}
 }
 
@@ -390,8 +396,35 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	glossy.shininess = 96.0f;
 	int glossyId = renderer.AddSurface(glossy);
 
+	// フォグを受けない質感（J キーで騎士に付ける。光沢あり・なしの2つ）
+	sk::Surface metalNoFog = metal;
+	metalNoFog.fog = 0.0f;
+	int metalNoFogId = renderer.AddSurface(metalNoFog);
+
+	sk::Surface standardNoFog;
+	standardNoFog.fog = 0.0f;
+	int standardNoFogId = renderer.AddSurface(standardNoFog);
+
 	playerMat.SetSurfaceId(metalId);
 	glassMat.SetSurfaceId(glossyId);
+
+	// 騎士の質感を、光沢（K キー）とフォグを受けるか（J キー）から決める
+	auto applyPlayerSurface = [&]()
+	{
+		if (toggles.playerFog) playerMat.SetSurfaceId(toggles.playerShiny ? metalId : 0);
+		else                   playerMat.SetSurfaceId(toggles.playerShiny ? metalNoFogId : standardNoFogId);
+	};
+
+	// フォグ（H キーで切り替える。最初はなし）
+	// 色は暗い赤、距離は奥の床がかすむくらい、高さは床（上面 -100）の近くにたまるくらい
+	renderer.Fog().color = { 0.15f, 0.02f, 0.02f };
+	renderer.Fog().start = 400.0f;
+	renderer.Fog().end = 2000.0f;
+	renderer.Fog().maxAmount = 0.9f;
+	renderer.Fog().heightTop = -40.0f;
+	renderer.Fog().heightRange = 60.0f;
+	renderer.Fog().heightAmount = 0.7f;
+	const float fogHeightRange = renderer.Fog().heightRange;
 
 	// ---- 点光源 ----
 
@@ -503,7 +536,22 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		if (keys.Pressed(KEY_INPUT_K))
 		{
 			toggles.playerShiny = !toggles.playerShiny;
-			playerMat.SetSurfaceId(toggles.playerShiny ? metalId : 0);
+			applyPlayerSurface();
+		}
+
+		// H キー：フォグ（なし → 距離 → 距離＋高さ → なし …）
+		if (keys.Pressed(KEY_INPUT_H))
+		{
+			toggles.fogMode = (toggles.fogMode + 1) % 3;
+			renderer.Fog().enabled = (toggles.fogMode != 0);
+			renderer.Fog().heightRange = (toggles.fogMode == 2) ? fogHeightRange : 0.0f;   // 0 なら高さのフォグは使わない
+		}
+
+		// J キー：騎士がフォグを受けるか（受けないと、奥にいても騎士だけくっきり見える）
+		if (keys.Pressed(KEY_INPUT_J))
+		{
+			toggles.playerFog = !toggles.playerFog;
+			applyPlayerSurface();
 		}
 
 		// S キー：影のオン・オフ、P キー：影のぼかしの広さ（0 → 1 → 2 → 0 …）
