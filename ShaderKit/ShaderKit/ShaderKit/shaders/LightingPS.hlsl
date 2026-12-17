@@ -3,6 +3,7 @@
 #include "PointLights.hlsli"
 #define SK_SHADOW_MAP_SLOT SK_T_SHADOW_MAP_2D   // 全画面の処理なので 4番で受け取る
 #include "Shadow.hlsli"
+#include "Fog.hlsli"
 
 // G-Buffer（Renderer がセットする。t0 は色）
 Texture2D normalTex : register(SK_T(SK_T_GB_NORMAL));
@@ -39,5 +40,6 @@ float4 main(PS_INPUT PSInput) : SV_TARGET0
 
     // 明るさ（＋環境光）は物の色に掛け、光沢は足す
     float3 color = albedo * (diffuse + g_ambient.rgb) + specular;
+    color = ApplyFog(color, worldPos, surface.z);   // 質感の z：フォグを受ける割合
     return float4(color, 1.0f);
 }

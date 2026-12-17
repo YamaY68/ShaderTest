@@ -27,6 +27,9 @@ namespace sk
 			Float4 lightColor;   // rgb：平行光源の色
 			Float4 ambient;      // rgb：環境光の色
 			Float4 options;      // x：法線マップを使うか（1：使う 0：使わない）
+			Float4 fogColor;     // rgb：フォグの色、a：使うか（1：使う）
+			Float4 fogParams;    // x：かかり始める距離、y：一番濃くなる距離、z：距離の一番濃い割合、w：高さの上端
+			Float4 fogParams2;   // x：高さの幅（0：使わない）、y：高さの一番濃い割合
 		};
 		static_assert(sizeof(FrameData) % 16 == 0, "FrameData は16バイトの倍数にしてください");
 
@@ -283,6 +286,11 @@ namespace sk
 		return shadow_;
 	}
 
+	FogSettings& Renderer::Fog(void)
+	{
+		return fog_;
+	}
+
 	void Renderer::SetNormalMapEnabled(bool enabled)
 	{
 		normalMapEnabled_ = enabled;
@@ -337,6 +345,9 @@ namespace sk
 		data.lightColor = { light_.color.x, light_.color.y, light_.color.z, 1.0f };
 		data.ambient = { light_.ambient.x, light_.ambient.y, light_.ambient.z, 1.0f };
 		data.options = { normalMapEnabled_ ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f };
+		data.fogColor = { fog_.color.x, fog_.color.y, fog_.color.z, fog_.enabled ? 1.0f : 0.0f };
+		data.fogParams = { fog_.start, fog_.end, fog_.maxAmount, fog_.heightTop };
+		data.fogParams2 = { fog_.heightRange, fog_.heightAmount, 0.0f, 0.0f };
 
 		frameCB_->UploadRaw(&data, sizeof(FrameData));
 		frameCB_->Bind(ShaderStage::Pixel, SK_CB_FRAME);
@@ -494,7 +505,7 @@ namespace sk
 		SurfacesData surfaces = {};
 		for (int i = 0; i < static_cast<int>(surfaces_.size()); i++)
 		{
-			surfaces.params[i] = { surfaces_[i].specular, surfaces_[i].shininess, 0.0f, 0.0f };
+			surfaces.params[i] = { surfaces_[i].specular, surfaces_[i].shininess, surfaces_[i].fog, 0.0f };
 		}
 		surfacesCB_->UploadRaw(&surfaces, sizeof(SurfacesData));
 		surfacesCB_->Bind(ShaderStage::Pixel, SK_CB_SURFACES);

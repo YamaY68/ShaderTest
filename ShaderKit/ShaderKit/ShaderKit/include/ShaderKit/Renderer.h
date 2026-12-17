@@ -7,6 +7,7 @@
 #include "LightSettings.h"
 #include "BloomSettings.h"
 #include "ShadowSettings.h"
+#include "FogSettings.h"
 #include "Material.h"
 #include "PointLight.h"
 #include "ShadowCapsule.h"
@@ -76,6 +77,9 @@ namespace sk
 		// 影の設定（書き換えると次の EndFrame から反映）
 		ShadowSettings& Shadow(void);
 
+		// フォグの設定（書き換えると次の BeginFrame から反映）
+		FogSettings& Fog(void);
+
 		// ポストエフェクトの登録先（登録順にかかる）
 		PostEffectChain& PostEffects(void);
 
@@ -133,6 +137,7 @@ namespace sk
 		LightSettings light_;
 		BloomSettings bloom_;
 		ShadowSettings shadow_;
+		FogSettings fog_;
 		bool normalMapEnabled_;
 		Float3 cameraPos_;
 

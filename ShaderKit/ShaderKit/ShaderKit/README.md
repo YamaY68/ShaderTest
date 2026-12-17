@@ -217,12 +217,13 @@ DxLib はモデルを描くとき、ふだんから半透明の混ぜ合わせ�
 | ファイル | 中身 |
 |---|---|
 | `SlotConfig.h` | 番号の決まり（`SK_B(...)` `SK_T(...)` で `register` に書ける） |
-| `Frame.hlsli` | カメラの位置、平行光源の向きと色、環境光 |
+| `Frame.hlsli` | カメラの位置、平行光源の向きと色、環境光、フォグの設定 |
 | `SkVertexToPixel.hlsli` | 頂点シェーダーからピクセルシェーダーへ渡すもの |
 | `NormalMap.hlsli` | `GetWorldNormal`：法線マップも使ったワールドの法線 |
 | `Instance.hlsli` | `g_surfaceId`：質感の番号、`g_instance`：Submit ごとの値（頂点シェーダーでも読める） |
 | `Surface.hlsli` | `GetSurface`：質感の表を引く、`Specular`：光沢 |
 | `PointLights.hlsli` | `AddPointLights`：点光源の光を全部足す、`CapsuleVisibility`：カプセルの影 |
 | `Shadow.hlsli` | `GetShadow`：平行光源のシャドウマップの影 |
+| `Fog.hlsli` | `ApplyFog`：距離と高さのフォグ（`Renderer::Fog()` の設定。質感の `fog` が受ける割合） |
 
 光の当て方を自分で変えたいときは、`LitPS.hlsl`（半透明用。光の計算をその場でしている）が、これらを全部使った手本になります。

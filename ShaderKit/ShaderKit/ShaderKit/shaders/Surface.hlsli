@@ -6,7 +6,7 @@
 // 質感の表（Renderer が毎フレーム送る）
 cbuffer cbSurfaces : register(SK_B(SK_CB_SURFACES))
 {
-    float4 g_surfaces[SK_MAX_SURFACES];   // x：光沢の強さ、y：光沢の鋭さ、zw：予備
+    float4 g_surfaces[SK_MAX_SURFACES];   // x：光沢の強さ、y：光沢の鋭さ、z：フォグを受ける割合、w：予備
 }
 
 // 描いているマテリアルの質感の番号（g_surfaceId）と、Submit ごとの値（g_instance）

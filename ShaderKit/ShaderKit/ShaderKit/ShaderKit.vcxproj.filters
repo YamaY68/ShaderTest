@@ -77,6 +77,9 @@
     <ClInclude Include="include\ShaderKit\ShadowSettings.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
+    <ClInclude Include="include\ShaderKit\FogSettings.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
     <ClInclude Include="include\ShaderKit\Renderer.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
@@ -117,6 +120,7 @@
     <None Include="shaders\PointLights.hlsli" />
     <None Include="shaders\Surface.hlsli" />
     <None Include="shaders\Shadow.hlsli" />
+    <None Include="shaders\Fog.hlsli" />
     <None Include="shaders\Instance.hlsli" />
   </ItemGroup>
   <ItemGroup>

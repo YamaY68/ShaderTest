@@ -161,6 +161,7 @@
     <ClInclude Include="include\ShaderKit\LightSettings.h" />
     <ClInclude Include="include\ShaderKit\BloomSettings.h" />
     <ClInclude Include="include\ShaderKit\ShadowSettings.h" />
+    <ClInclude Include="include\ShaderKit\FogSettings.h" />
     <ClInclude Include="include\ShaderKit\Material.h" />
     <ClInclude Include="include\ShaderKit\PostEffect.h" />
     <ClInclude Include="include\ShaderKit\PostEffectChain.h" />
@@ -179,6 +180,7 @@
     <None Include="shaders\PointLights.hlsli" />
     <None Include="shaders\Surface.hlsli" />
     <None Include="shaders\Shadow.hlsli" />
+    <None Include="shaders\Fog.hlsli" />
     <None Include="shaders\Instance.hlsli" />
     <None Include="shaders\StdModelVS_Body.hlsli" />
     <None Include="shaders\SkVertexToPixel.hlsli" />

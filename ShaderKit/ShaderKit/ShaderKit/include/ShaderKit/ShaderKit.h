@@ -3,6 +3,7 @@
 #include "LightSettings.h"
 #include "BloomSettings.h"
 #include "ShadowSettings.h"
+#include "FogSettings.h"
 #include "ShaderCache.h"
 #include "ConstantBuffer.h"
 #include "Material.h"
